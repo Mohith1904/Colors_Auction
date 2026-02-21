@@ -217,6 +217,7 @@ function updateTeamInputs(){
     const n=parseInt(document.getElementById('numTeams').value)||4;
     const con=document.getElementById('teamNamesContainer'),sel=document.getElementById('myTeam');
     con.innerHTML='';sel.innerHTML='';
+    let selectedValue=sel.value;
     for(let i=0;i<n;i++){
         const t=TEAMS[i]||{name:`Captain ${i+1}`,logo:'',cls:'',color:'#888'};
         const isMe=(i===MY_DEFAULT);
@@ -224,6 +225,7 @@ function updateTeamInputs(){
         con.innerHTML+=`<div class="team-name-row ${t.cls}">${t.logo?`<img src="${t.logo}" class="team-mini-logo" alt="">`:''}<input type="text" class="team-name-input" value="${t.name}" style="flex:1">${you}</div>`;
         sel.innerHTML+=`<option value="${i}" ${isMe?'selected':''}>${t.name}</option>`;
     }
+    if(!selectedValue||parseInt(selectedValue)>=n){sel.value=String(Math.min(MY_DEFAULT,n-1));}
 }
 function addPlayerRow(name='',pts=''){
     const con=document.getElementById('playersContainer'),idx=con.children.length+1;
@@ -251,14 +253,16 @@ function updateSummary(){
 }
 function startAuction(){
     const names=document.querySelectorAll('.player-name'),pts=document.querySelectorAll('.player-pts'),tInputs=document.querySelectorAll('.team-name-input'),errEl=document.getElementById('errorMsg');
+    const myTeamSelect = document.getElementById('myTeam');
     const players=[],seen=new Set();
     for(let i=0;i<names.length;i++){const n=names[i].value.trim(),p=parseFloat(pts[i].value)||0;if(n&&p>0){if(seen.has(n.toLowerCase())){errEl.textContent=`Duplicate athlete: "${n}"`;errEl.style.display='block';return;}seen.add(n.toLowerCase());players.push({name:n,points:p});}}
     if(players.length<2){errEl.textContent='Add at least 2 athletes with points > 0';errEl.style.display='block';return;}
+    if(!myTeamSelect.value||myTeamSelect.value===''){errEl.textContent='Select your team before launching the auction';errEl.style.display='block';return;}
     errEl.style.display='none';
     const teamNames=[];tInputs.forEach(el=>teamNames.push(el.value.trim()||'Captain'));
     const rawMinBid=parseFloat(document.getElementById('minBid').value);
     const minBidVal=isNaN(rawMinBid)||rawMinBid<0?0:rawMinBid;
-    fetch('/create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({players,num_teams:parseInt(document.getElementById('numTeams').value)||4,budget:parseFloat(document.getElementById('budget').value)||60,min_bid:minBidVal,my_team_id:parseInt(document.getElementById('myTeam').value)||0,team_names:teamNames})}).then(r=>r.json()).then(d=>{if(d.success)window.location.href='/auction';else alert('Error creating auction');}).catch(e=>alert('Error: '+e));
+    fetch('/create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({players,num_teams:parseInt(document.getElementById('numTeams').value)||4,budget:parseFloat(document.getElementById('budget').value)||60,min_bid:minBidVal,my_team_id:parseInt(myTeamSelect.value)||0,team_names:teamNames})}).then(r=>r.json()).then(d=>{if(d.success)window.location.href='/auction';else alert('Error creating auction');}).catch(e=>alert('Error: '+e));
 }
 </script>
 </body>
