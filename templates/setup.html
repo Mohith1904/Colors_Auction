@@ -1,380 +1,265 @@
-<!DOCTYPE html>
-<html lang="en" data-bs-theme="dark">
+﻿<!DOCTYPE html>
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>🏆 Auction Setup</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <title>⚡ Colors Trophy — Auction Draft</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        body {
-            background: #0d1117;
-            min-height: 100vh;
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --mamba:#b0b0b0; --mamba-glow:rgba(176,176,176,0.45);
+            --hawks:#00c3ff; --hawks-glow:rgba(0,195,255,0.45);
+            --mantis:#39ff14; --mantis-glow:rgba(57,255,20,0.45);
+            --bulls:#ff3333; --bulls-glow:rgba(255,51,51,0.45);
+            --bg:#030508; --surface:rgba(255,255,255,0.035);
+            --border:rgba(255,255,255,0.07); --text:#d8e4f0; --muted:#5a7080;
         }
-        .setup-container {
-            max-width: 900px;
-            margin: 0 auto;
-            padding: 2rem;
-        }
-        .hero {
-            text-align: center;
-            padding: 2rem 0;
-            border-bottom: 2px solid #f0b429;
-            margin-bottom: 2rem;
-        }
-        .hero h1 {
-            font-size: 2.5rem;
-            color: #f0b429;
-        }
-        .hero p {
-            color: #8b949e;
-            font-size: 1.1rem;
-        }
-        .section-card {
-            background: #161b22;
-            border: 1px solid #30363d;
-            border-radius: 12px;
-            padding: 1.5rem;
-            margin-bottom: 1.5rem;
-        }
-        .section-card h3 {
-            color: #f0b429;
-            margin-bottom: 1rem;
-            font-size: 1.2rem;
-        }
-        .player-row {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 8px;
-            align-items: center;
-        }
-        .player-row input {
-            background: #0d1117;
-            border-color: #30363d;
-            color: #c9d1d9;
-        }
-        .btn-gold {
-            background: #f0b429;
-            color: #0d1117;
-            font-weight: 700;
-            border: none;
-            padding: 12px 40px;
-            font-size: 1.2rem;
-            border-radius: 8px;
-        }
-        .btn-gold:hover {
-            background: #d4a017;
-            color: #0d1117;
-        }
-        .btn-add {
-            background: #238636;
-            border: none;
-            color: white;
-        }
-        .btn-remove {
-            background: #da3633;
-            border: none;
-            color: white;
-            padding: 6px 12px;
-        }
-        .preset-btn {
-            background: #30363d;
-            border: 1px solid #484f58;
-            color: #c9d1d9;
-            margin: 2px;
-            font-size: 0.85rem;
-        }
-        .preset-btn:hover {
-            background: #484f58;
-            color: white;
-        }
-        .team-input-group {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 8px;
-        }
-        .team-badge {
-            width: 30px;
-            height: 30px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: bold;
-            font-size: 0.85rem;
-            flex-shrink: 0;
-        }
-        .error-msg {
-            color: #f85149;
-            display: none;
-            margin-top: 5px;
-        }
+        html { scroll-behavior:smooth; }
+        body { background:var(--bg); color:var(--text); font-family:'Inter',sans-serif; min-height:100vh; overflow-x:hidden; }
+        #bgCanvas { position:fixed; top:0; left:0; width:100%; height:100%; z-index:0; pointer-events:none; }
+        .page-wrap { position:relative; z-index:1; max-width:980px; margin:0 auto; padding:0 24px 100px; }
+        /* HERO */
+        .hero { text-align:center; padding:64px 0 20px; }
+        .hero-eyebrow { font-family:'Oswald',sans-serif; font-weight:300; letter-spacing:10px; font-size:0.78rem; color:var(--muted); text-transform:uppercase; animation:fadeDown 0.7s ease both; }
+        .hero-title { font-family:'Bebas Neue',sans-serif; font-size:clamp(4rem,12vw,8rem); line-height:0.9; letter-spacing:4px; background:linear-gradient(120deg,var(--mamba) 0%,var(--hawks) 33%,var(--mantis) 66%,var(--bulls) 100%); background-size:300% 300%; -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; animation:gradShift 7s ease infinite, fadeDown 0.8s ease both 0.1s; }
+        .hero-sub { font-family:'Oswald',sans-serif; font-weight:400; font-size:1rem; letter-spacing:6px; color:var(--muted); text-transform:uppercase; margin-top:10px; animation:fadeDown 0.8s ease both 0.2s; }
+        @keyframes gradShift { 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }
+        @keyframes fadeDown { from{opacity:0;transform:translateY(-22px)} to{opacity:1;transform:translateY(0)} }
+        /* TEAM SHOWCASE */
+        .teams-showcase { display:flex; justify-content:center; align-items:flex-end; gap:24px; margin:50px 0 24px; flex-wrap:wrap; }
+        .tcard { position:relative; text-align:center; cursor:default; animation:popIn 0.6s cubic-bezier(0.34,1.56,0.64,1) both; }
+        .tcard:nth-child(1){animation-delay:0.35s}
+        .tcard:nth-child(2){animation-delay:0.50s}
+        .tcard:nth-child(3){animation-delay:0.65s}
+        .tcard:nth-child(4){animation-delay:0.80s}
+        .tcard .logo-wrap { position:relative; width:120px; height:120px; margin:0 auto; transition:transform 0.35s cubic-bezier(0.34,1.56,0.64,1); }
+        .tcard.featured .logo-wrap { width:155px; height:155px; }
+        .tcard:hover .logo-wrap { transform:scale(1.12) translateY(-6px); }
+        .tcard .orbit { position:absolute; inset:-6px; border-radius:50%; border:1.5px dashed transparent; animation:spin 5s linear infinite; }
+        .tcard .orbit2 { position:absolute; inset:-12px; border-radius:50%; border:1px solid transparent; animation:spin 8s linear infinite reverse; opacity:0.5; }
+        .tcard .halo { position:absolute; inset:0; border-radius:50%; filter:blur(24px); opacity:0.45; transition:opacity 0.3s; }
+        .tcard:hover .halo { opacity:0.9; }
+        .tcard img { position:relative; z-index:2; width:100%; height:100%; object-fit:contain; border-radius:50%; border:2px solid rgba(255,255,255,0.08); background:rgba(0,0,0,0.45); padding:10px; backdrop-filter:blur(8px); }
+        .tcard .tlabel { font-family:'Oswald',sans-serif; font-size:0.72rem; font-weight:600; letter-spacing:2.5px; margin-top:14px; text-transform:uppercase; }
+        .you-pill { display:inline-block; font-family:'Oswald',sans-serif; font-size:0.6rem; letter-spacing:2px; padding:2px 10px; border-radius:20px; background:var(--hawks); color:#000; font-weight:700; margin-top:4px; animation:glowPulse 2s ease infinite; }
+        .t-mamba .orbit,.t-mamba .orbit2{border-color:var(--mamba)} .t-mamba .halo{background:var(--mamba)} .t-mamba .tlabel{color:var(--mamba)}
+        .t-hawks  .orbit,.t-hawks  .orbit2{border-color:var(--hawks)} .t-hawks  .halo{background:var(--hawks)} .t-hawks  .tlabel{color:var(--hawks)}
+        .t-mantis .orbit,.t-mantis .orbit2{border-color:var(--mantis)} .t-mantis .halo{background:var(--mantis)} .t-mantis .tlabel{color:var(--mantis)}
+        .t-bulls  .orbit,.t-bulls  .orbit2{border-color:var(--bulls)}  .t-bulls  .halo{background:var(--bulls)}  .t-bulls  .tlabel{color:var(--bulls)}
+        @keyframes spin { to{transform:rotate(360deg)} }
+        @keyframes popIn { from{opacity:0;transform:scale(0.4) translateY(40px)} to{opacity:1;transform:scale(1) translateY(0)} }
+        @keyframes glowPulse { 0%,100%{box-shadow:0 0 0 0 var(--hawks-glow)} 50%{box-shadow:0 0 0 8px transparent} }
+        /* DIVIDER */
+        .divider { width:100%; height:1px; margin:10px 0 52px; background:linear-gradient(90deg,transparent,var(--mamba),var(--hawks),var(--mantis),var(--bulls),transparent); background-size:200% 100%; animation:gradShift 4s linear infinite; }
+        /* GLASS CARDS */
+        .glass-card { background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:28px; margin-bottom:20px; backdrop-filter:blur(24px); position:relative; overflow:hidden; animation:slideUp 0.55s ease both; }
+        .glass-card::before { content:''; position:absolute; top:0; left:0; right:0; height:1px; background:linear-gradient(90deg,transparent,rgba(255,255,255,0.15),transparent); }
+        .glass-card:nth-child(1){animation-delay:0.05s} .glass-card:nth-child(2){animation-delay:0.15s} .glass-card:nth-child(3){animation-delay:0.25s} .glass-card:nth-child(4){animation-delay:0.35s}
+        @keyframes slideUp { from{opacity:0;transform:translateY(32px)} to{opacity:1;transform:translateY(0)} }
+        .card-title { font-family:'Oswald',sans-serif; font-size:0.78rem; font-weight:600; letter-spacing:3.5px; text-transform:uppercase; color:var(--muted); margin-bottom:22px; display:flex; align-items:center; gap:10px; }
+        .card-title::after { content:''; flex:1; height:1px; background:rgba(255,255,255,0.06); }
+        /* FORM */
+        .form-label { font-size:0.68rem; font-weight:600; letter-spacing:2px; text-transform:uppercase; color:var(--muted); display:block; margin-bottom:7px; }
+        input[type="text"],input[type="number"],select { background:rgba(255,255,255,0.04)!important; border:1px solid rgba(255,255,255,0.09)!important; border-radius:9px!important; color:var(--text)!important; padding:10px 14px!important; font-family:'Inter',sans-serif!important; font-size:0.88rem!important; transition:border-color 0.2s,box-shadow 0.2s!important; width:100%; }
+        input:focus,select:focus { outline:none!important; border-color:var(--hawks)!important; box-shadow:0 0 0 3px rgba(0,195,255,0.1)!important; }
+        .input-group { display:flex; }
+        .input-group input { border-radius:9px 0 0 9px!important; flex:1; }
+        .input-suffix { background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.09); border-left:none; border-radius:0 9px 9px 0; color:var(--muted); padding:10px 14px; font-size:0.88rem; white-space:nowrap; }
+        select option { background:#0d1117; }
+        .row { display:flex; flex-wrap:wrap; gap:16px 0; margin:0 -8px; }
+        .col-3 { flex:0 0 25%; max-width:25%; padding:0 8px; }
+        @media(max-width:720px){.col-3{flex:0 0 50%;max-width:50%}}
+        @media(max-width:440px){.col-3{flex:0 0 100%;max-width:100%}}
+        /* TEAM NAME ROWS */
+        .team-name-row { display:flex; align-items:center; gap:12px; margin-bottom:12px; }
+        .team-mini-logo { width:46px; height:46px; border-radius:50%; object-fit:contain; padding:5px; flex-shrink:0; background:rgba(0,0,0,0.35); }
+        .t-mamba-row .team-mini-logo{border:1.5px solid var(--mamba);box-shadow:0 0 10px var(--mamba-glow)}
+        .t-hawks-row  .team-mini-logo{border:1.5px solid var(--hawks);box-shadow:0 0 10px var(--hawks-glow)}
+        .t-mantis-row .team-mini-logo{border:1.5px solid var(--mantis);box-shadow:0 0 10px var(--mantis-glow)}
+        .t-bulls-row  .team-mini-logo{border:1.5px solid var(--bulls);box-shadow:0 0 10px var(--bulls-glow)}
+        .t-mamba-row  input{border-color:rgba(176,176,176,0.25)!important}
+        .t-hawks-row  input{border-color:rgba(0,195,255,0.25)!important}
+        .t-mantis-row input{border-color:rgba(57,255,20,0.25)!important}
+        .t-bulls-row  input{border-color:rgba(255,51,51,0.25)!important}
+        /* PLAYER ROWS */
+        .player-row { display:flex; gap:8px; margin-bottom:8px; align-items:center; animation:rowIn 0.3s ease both; }
+        @keyframes rowIn { from{opacity:0;transform:translateX(-14px)} to{opacity:1;transform:translateX(0)} }
+        .row-num { width:28px; height:28px; border-radius:6px; background:rgba(255,255,255,0.04); display:flex; align-items:center; justify-content:center; font-size:0.7rem; color:#4a6070; font-weight:600; flex-shrink:0; }
+        .btn-remove { background:rgba(255,50,50,0.08)!important; border:1px solid rgba(255,50,50,0.18)!important; color:#ff6666!important; border-radius:8px!important; padding:8px 12px!important; cursor:pointer; transition:all 0.2s!important; flex-shrink:0; font-size:0.8rem; }
+        .btn-remove:hover { background:rgba(255,50,50,0.22)!important; }
+        .preset-strip { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px; }
+        .preset-btn { background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.09); color:var(--muted); border-radius:20px; padding:5px 16px; font-size:0.76rem; cursor:pointer; transition:all 0.2s; font-family:'Inter',sans-serif; }
+        .preset-btn:hover { background:rgba(255,255,255,0.1); color:var(--text); }
+        .btn-add-row { background:rgba(0,195,255,0.07); border:1px solid rgba(0,195,255,0.22); color:var(--hawks); border-radius:9px; padding:9px 22px; font-family:'Oswald',sans-serif; font-size:0.82rem; letter-spacing:2px; cursor:pointer; transition:all 0.2s; }
+        .btn-add-row:hover { background:rgba(0,195,255,0.14); box-shadow:0 0 14px rgba(0,195,255,0.2); }
+        /* SUMMARY */
+        .summary-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:10px; }
+        .s-stat { background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.055); border-radius:12px; padding:18px 10px; text-align:center; }
+        .s-val { font-family:'Bebas Neue',sans-serif; font-size:2.2rem; line-height:1; }
+        .s-lbl { font-size:0.62rem; letter-spacing:2px; text-transform:uppercase; color:var(--muted); margin-top:4px; }
+        /* CTA */
+        .cta-wrap { text-align:center; padding:44px 0 16px; }
+        .btn-start-outer { position:relative; display:inline-block; }
+        .energy-ring { position:absolute; inset:-14px; border-radius:60px; border:1px solid rgba(0,195,255,0.2); animation:eRing 2.4s ease-out infinite; pointer-events:none; }
+        .energy-ring:nth-child(2){inset:-24px;border-radius:70px;animation-delay:0.8s}
+        .energy-ring:nth-child(3){inset:-34px;border-radius:80px;animation-delay:1.6s}
+        @keyframes eRing { 0%{opacity:0.7} 100%{opacity:0;transform:scale(1.12)} }
+        .btn-start { position:relative; font-family:'Bebas Neue',sans-serif; font-size:1.7rem; letter-spacing:6px; color:#000; background:linear-gradient(135deg,var(--hawks) 0%,#0088dd 100%); border:none; border-radius:50px; padding:22px 72px; cursor:pointer; overflow:hidden; transition:transform 0.2s,box-shadow 0.2s; z-index:1; }
+        .btn-start::before { content:''; position:absolute; inset:-3px; border-radius:53px; background:linear-gradient(135deg,var(--hawks),var(--mantis),var(--bulls),var(--mamba),var(--hawks)); background-size:300% 300%; animation:gradShift 3s linear infinite; z-index:-1; filter:blur(8px); opacity:0.8; }
+        .btn-start:hover { transform:scale(1.06); box-shadow:0 0 50px rgba(0,195,255,0.5); }
+        .btn-start:active { transform:scale(0.97); }
+        .error-msg { color:#ff6060; display:none; margin-top:12px; font-size:0.84rem; }
+        ::-webkit-scrollbar{width:4px} ::-webkit-scrollbar-thumb{background:rgba(0,195,255,0.25);border-radius:2px}
     </style>
 </head>
 <body>
-    <div class="setup-container">
-        <div class="hero">
-            <h1>🏆 Auction Command Center</h1>
-            <p>Set up your players, teams, and budget — then dominate the auction.</p>
-        </div>
-
-        <!-- CONFIG -->
-        <div class="section-card">
-            <h3>⚙️ Configuration</h3>
-            <div class="row g-3">
-                <div class="col-md-3">
-                    <label class="form-label">Teams</label>
-                    <input type="number" class="form-control" id="numTeams"
-                           value="4" min="2" max="8" onchange="updateTeamInputs()">
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">Budget per Team</label>
-                    <div class="input-group">
-                        <input type="number" class="form-control" id="budget" value="60" min="1">
-                        <span class="input-group-text">cr</span>
-                    </div>
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">Minimum Bid</label>
-                    <div class="input-group">
-                        <input type="number" class="form-control" id="minBid" value="1" min="1">
-                        <span class="input-group-text">cr</span>
-                    </div>
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">Your Team</label>
-                    <select class="form-select" id="myTeam"></select>
-                </div>
+<canvas id="bgCanvas"></canvas>
+<div class="page-wrap">
+    <div class="hero">
+        <div class="hero-eyebrow">⚡ The Ultimate Athletic Draft</div>
+        <div class="hero-title">COLORS TROPHY</div>
+        <div class="hero-sub">Athlete Auction Command Center</div>
+    </div>
+    <div class="teams-showcase">
+        <div class="tcard t-mamba">
+            <div class="logo-wrap">
+                <div class="orbit"></div><div class="orbit2"></div><div class="halo"></div>
+                <img src="/static/black_mamba.jpeg" alt="Black Mamba">
             </div>
+            <div class="tlabel">Black Mamba</div>
         </div>
-
-                <!-- TEAM NAMES -->
-        <div class="section-card">
-            <h3>👥 Team Names</h3>
-            <div id="teamNamesContainer"></div>
-        </div>
-
-        <!-- PLAYERS -->
-        <div class="section-card">
-            <h3>🏃 Players & Expected Points</h3>
-            <p class="text-muted small">
-                Enter each player's name and how many total points you expect them to score
-                (Gold=5, Silver=3, Bronze=2, 4th=1).
-            </p>
-
-            <div class="mb-3">
-                <span class="text-muted small">Quick presets:</span>
-                <button class="btn btn-sm preset-btn" onclick="loadPreset('small')">8 Players (Demo)</button>
-                <button class="btn btn-sm preset-btn" onclick="loadPreset('medium')">16 Players</button>
-                <button class="btn btn-sm preset-btn" onclick="loadPreset('large')">24 Players</button>
-                <button class="btn btn-sm preset-btn" onclick="clearPlayers()">Clear All</button>
+        <div class="tcard t-hawks featured">
+            <div class="logo-wrap">
+                <div class="orbit"></div><div class="orbit2"></div><div class="halo"></div>
+                <img src="/static/blue_hawks.png" alt="Blue Hawks">
             </div>
-
-            <div id="playersContainer"></div>
-
-            <div class="mt-3 d-flex gap-2">
-                <button class="btn btn-add" onclick="addPlayerRow()">+ Add Player</button>
-                <button class="btn btn-add" onclick="addMultipleRows(5)">+ Add 5 Rows</button>
+            <div class="tlabel">Blue Hawks</div>
+            <div class="you-pill">⚡ YOUR TEAM</div>
+        </div>
+        <div class="tcard t-mantis">
+            <div class="logo-wrap">
+                <div class="orbit"></div><div class="orbit2"></div><div class="halo"></div>
+                <img src="/static/green_mantis.png" alt="Green Mantis">
             </div>
-
-            <p class="error-msg" id="errorMsg"></p>
+            <div class="tlabel">Green Mantis</div>
         </div>
-
-        <!-- SUMMARY -->
-        <div class="section-card" id="summaryCard" style="display:none">
-            <h3>📊 Pre-Auction Summary</h3>
-            <div class="row text-center" id="summaryContent"></div>
-        </div>
-
-        <!-- START -->
-        <div class="text-center mt-4 mb-5">
-            <button class="btn btn-gold" onclick="startAuction()">
-                🚀 Start Auction
-            </button>
+        <div class="tcard t-bulls">
+            <div class="logo-wrap">
+                <div class="orbit"></div><div class="orbit2"></div><div class="halo"></div>
+                <img src="/static/red_bull.png" alt="Red Bulls">
+            </div>
+            <div class="tlabel">Red Bulls</div>
         </div>
     </div>
-
-    <script>
-        const teamColors = ['#f0b429','#58a6ff','#3fb950','#f778ba','#d2a8ff','#ff7b72','#79c0ff','#ffa657'];
-
-        window.onload = () => {
-            updateTeamInputs();
-            addMultipleRows(5);
-            updateSummary();
-        };
-
-        function updateTeamInputs() {
-            const n = parseInt(document.getElementById('numTeams').value) || 4;
-            const container = document.getElementById('teamNamesContainer');
-            const myTeamSelect = document.getElementById('myTeam');
-            container.innerHTML = '';
-            myTeamSelect.innerHTML = '';
-
-            for (let i = 0; i < n; i++) {
-                const color = teamColors[i % teamColors.length];
-                container.innerHTML += `
-                    <div class="team-input-group">
-                        <div class="team-badge" style="background:${color};color:#0d1117">${i+1}</div>
-                        <input type="text" class="form-control team-name-input"
-                               placeholder="Captain ${i+1} name" value="Captain ${i+1}"
-                               style="max-width:300px">
-                        ${i === 0 ? '<span class="badge bg-warning text-dark">Default: You</span>' : ''}
-                    </div>`;
-                myTeamSelect.innerHTML += `<option value="${i}">Team ${i+1}</option>`;
-            }
-        }
-
-        function addPlayerRow(name = '', pts = '') {
-            const container = document.getElementById('playersContainer');
-            const idx = container.children.length + 1;
-            const row = document.createElement('div');
-            row.className = 'player-row';
-            row.innerHTML = `
-                <span class="text-muted" style="width:30px;text-align:right">${idx}.</span>
-                <input type="text" class="form-control player-name"
-                       placeholder="Player name" value="${name}" style="flex:2"
-                       oninput="updateSummary()">
-                <input type="number" class="form-control player-pts"
-                       placeholder="Expected pts" value="${pts}" min="0"
-                       style="flex:1" oninput="updateSummary()">
-                <button class="btn btn-remove btn-sm" onclick="removeRow(this)">✕</button>
-            `;
-            container.appendChild(row);
-            updateSummary();
-        }
-
-        function addMultipleRows(n) {
-            for (let i = 0; i < n; i++) addPlayerRow();
-        }
-
-        function removeRow(btn) {
-            btn.parentElement.remove();
-            renumberRows();
-            updateSummary();
-        }
-
-        function renumberRows() {
-            const rows = document.querySelectorAll('.player-row');
-            rows.forEach((row, i) => {
-                row.querySelector('span').textContent = (i + 1) + '.';
-            });
-        }
-
-        function clearPlayers() {
-            document.getElementById('playersContainer').innerHTML = '';
-            updateSummary();
-        }
-
-        function loadPreset(size) {
-            clearPlayers();
-            const presets = {
-                small: [
-                    ['Arjun', 22], ['Bharat', 18], ['Chetan', 15], ['Deepak', 14],
-                    ['Eshan', 12], ['Farhan', 10], ['Ganesh', 9], ['Hari', 8]
-                ],
-                medium: [
-                    ['Arjun', 22], ['Bharat', 18], ['Chetan', 15], ['Deepak', 14],
-                    ['Eshan', 12], ['Farhan', 10], ['Ganesh', 9], ['Hari', 8],
-                    ['Ishaan', 7], ['Jay', 6], ['Karan', 5], ['Lakshman', 4],
-                    ['Manish', 3], ['Nikhil', 3], ['Om', 2], ['Pranav', 2]
-                ],
-                large: [
-                    ['Arjun', 22], ['Bharat', 18], ['Chetan', 15], ['Deepak', 14],
-                    ['Eshan', 12], ['Farhan', 10], ['Ganesh', 9], ['Hari', 8],
-                    ['Ishaan', 7], ['Jay', 6], ['Karan', 5], ['Lakshman', 4],
-                    ['Manish', 3], ['Nikhil', 3], ['Om', 2], ['Pranav', 2],
-                    ['Rahul', 11], ['Suresh', 10], ['Tarun', 8], ['Uday', 7],
-                    ['Varun', 6], ['Wasim', 5], ['Yash', 4], ['Zaid', 3]
-                ]
-            };
-            (presets[size] || []).forEach(([n, p]) => addPlayerRow(n, p));
-        }
-
-        function updateSummary() {
-            const names = document.querySelectorAll('.player-name');
-            const pts = document.querySelectorAll('.player-pts');
-            let count = 0, total = 0, maxPts = 0;
-            names.forEach((el, i) => {
-                const n = el.value.trim();
-                const p = parseFloat(pts[i].value) || 0;
-                if (n && p > 0) {
-                    count++;
-                    total += p;
-                    maxPts = Math.max(maxPts, p);
-                }
-            });
-
-            const card = document.getElementById('summaryCard');
-            const content = document.getElementById('summaryContent');
-            const budget = parseFloat(document.getElementById('budget').value) || 60;
-            const numTeams = parseInt(document.getElementById('numTeams').value) || 4;
-            const totalBudget = budget * numTeams;
-            const rate = total > 0 ? (totalBudget / total).toFixed(2) : '—';
-
-            if (count > 0) {
-                card.style.display = 'block';
-                content.innerHTML = `
-                    <div class="col-md-2"><h4 class="text-warning">${count}</h4><small class="text-muted">Players</small></div>
-                    <div class="col-md-2"><h4 class="text-info">${total}</h4><small class="text-muted">Total Pts</small></div>
-                    <div class="col-md-2"><h4 class="text-success">${totalBudget}cr</h4><small class="text-muted">Total Budget</small></div>
-                    <div class="col-md-3"><h4 class="text-warning">${rate}cr</h4><small class="text-muted">Market Rate (cr/pt)</small></div>
-                    <div class="col-md-3"><h4 class="text-info">${maxPts}</h4><small class="text-muted">Highest Player Pts</small></div>
-                `;
-            } else {
-                card.style.display = 'none';
-            }
-        }
-
-        function startAuction() {
-            const names = document.querySelectorAll('.player-name');
-            const pts = document.querySelectorAll('.player-pts');
-            const teamNameInputs = document.querySelectorAll('.team-name-input');
-            const errEl = document.getElementById('errorMsg');
-
-            const players = [];
-            const seen = new Set();
-            for (let i = 0; i < names.length; i++) {
-                const n = names[i].value.trim();
-                const p = parseFloat(pts[i].value) || 0;
-                if (n && p > 0) {
-                    if (seen.has(n.toLowerCase())) {
-                        errEl.textContent = `Duplicate player: "${n}"`;
-                        errEl.style.display = 'block';
-                        return;
-                    }
-                    seen.add(n.toLowerCase());
-                    players.push({ name: n, points: p });
-                }
-            }
-
-            if (players.length < 2) {
-                errEl.textContent = 'Add at least 2 players with points > 0';
-                errEl.style.display = 'block';
-                return;
-            }
-            errEl.style.display = 'none';
-
-            const teamNames = [];
-            teamNameInputs.forEach(el => teamNames.push(el.value.trim() || 'Captain'));
-
-            const payload = {
-                players: players,
-                num_teams: parseInt(document.getElementById('numTeams').value) || 4,
-                budget: parseFloat(document.getElementById('budget').value) || 60,
-                min_bid: parseFloat(document.getElementById('minBid').value) || 1,
-                my_team_id: parseInt(document.getElementById('myTeam').value) || 0,
-                team_names: teamNames
-            };
-
-            fetch('/create', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            }).then(r => r.json()).then(d => {
-                if (d.success) window.location.href = '/auction';
-                else alert('Error creating auction');
-            }).catch(e => alert('Error: ' + e));
-        }
-    </script>
+    <div class="divider"></div>
+    <div class="glass-card">
+        <div class="card-title">⚙️ Auction Configuration</div>
+        <div class="row">
+            <div class="col-3"><label class="form-label">Teams</label><input type="number" id="numTeams" value="4" min="2" max="8" onchange="updateTeamInputs()"></div>
+            <div class="col-3"><label class="form-label">Budget per Captain</label><div class="input-group"><input type="number" id="budget" value="60" min="1"><span class="input-suffix">cr</span></div></div>
+            <div class="col-3"><label class="form-label">Minimum Bid</label><div class="input-group"><input type="number" id="minBid" value="1" min="0" step="0.5"><span class="input-suffix">cr</span></div></div>
+            <div class="col-3"><label class="form-label">Your Team</label><select id="myTeam"></select></div>
+        </div>
+    </div>
+    <div class="glass-card">
+        <div class="card-title">👥 Team Captains</div>
+        <div id="teamNamesContainer"></div>
+    </div>
+    <div class="glass-card">
+        <div class="card-title">🏃 Athletes &amp; Expected Points</div>
+        <p style="font-size:0.78rem;color:var(--muted);margin-bottom:18px;">Enter each athlete's name and expected total points. <span style="color:#7a8fa0">Gold=5 · Silver=3 · Bronze=2 · 4th=1</span></p>
+        <div class="preset-strip">
+            <span style="font-size:0.72rem;color:#3a5060;margin-right:2px">Quick load:</span>
+            <button class="preset-btn" onclick="loadPreset('small')">8 Athletes (Demo)</button>
+            <button class="preset-btn" onclick="loadPreset('medium')">16 Athletes</button>
+            <button class="preset-btn" onclick="loadPreset('large')">24 Athletes</button>
+            <button class="preset-btn" onclick="clearPlayers()">Clear All</button>
+        </div>
+        <div id="playersContainer"></div>
+        <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
+            <button class="btn-add-row" onclick="addPlayerRow()">+ Add Athlete</button>
+            <button class="btn-add-row" onclick="addMultipleRows(5)">+ Add 5 Rows</button>
+        </div>
+        <p class="error-msg" id="errorMsg"></p>
+    </div>
+    <div class="glass-card" id="summaryCard" style="display:none">
+        <div class="card-title">📊 Draft Overview</div>
+        <div class="summary-grid" id="summaryContent"></div>
+    </div>
+    <div class="cta-wrap">
+        <div class="btn-start-outer">
+            <div class="energy-ring"></div><div class="energy-ring"></div><div class="energy-ring"></div>
+            <button class="btn-start" onclick="startAuction()">⚡ LAUNCH AUCTION ⚡</button>
+        </div>
+    </div>
+</div>
+<script>
+const TEAMS=[
+    {name:'Black Mamba', logo:'/static/black_mamba.jpeg',cls:'t-mamba-row',color:'#b0b0b0'},
+    {name:'Blue Hawks',  logo:'/static/blue_hawks.png',  cls:'t-hawks-row', color:'#00c3ff'},
+    {name:'Green Mantis',logo:'/static/green_mantis.png',cls:'t-mantis-row',color:'#39ff14'},
+    {name:'Red Bulls',   logo:'/static/red_bull.png',    cls:'t-bulls-row', color:'#ff3333'},
+];
+const MY_DEFAULT=1;
+(function(){
+    const canvas=document.getElementById('bgCanvas'),ctx=canvas.getContext('2d');
+    const colors=['#b0b0b0','#00c3ff','#39ff14','#ff3333'];
+    let W,H,pts=[];
+    function resize(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight;}
+    window.addEventListener('resize',resize);resize();
+    for(let i=0;i<90;i++)pts.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.6+0.3,vx:(Math.random()-0.5)*0.28,vy:(Math.random()-0.5)*0.28,color:colors[Math.floor(Math.random()*colors.length)],alpha:Math.random()*0.55+0.1,ph:Math.random()*Math.PI*2,ps:0.008+Math.random()*0.018});
+    function draw(){ctx.clearRect(0,0,W,H);pts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.ph+=p.ps;if(p.x<0)p.x=W;if(p.x>W)p.x=0;if(p.y<0)p.y=H;if(p.y>H)p.y=0;const a=p.alpha*(0.45+0.55*Math.sin(p.ph));ctx.save();ctx.globalAlpha=a;ctx.shadowBlur=10;ctx.shadowColor=p.color;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();ctx.restore();});requestAnimationFrame(draw);}
+    draw();
+})();
+window.onload=()=>{updateTeamInputs();addMultipleRows(5);updateSummary();};
+function updateTeamInputs(){
+    const n=parseInt(document.getElementById('numTeams').value)||4;
+    const con=document.getElementById('teamNamesContainer'),sel=document.getElementById('myTeam');
+    con.innerHTML='';sel.innerHTML='';
+    for(let i=0;i<n;i++){
+        const t=TEAMS[i]||{name:`Captain ${i+1}`,logo:'',cls:'',color:'#888'};
+        const isMe=(i===MY_DEFAULT);
+        const you=isMe?`<span style="font-family:'Oswald',sans-serif;font-size:0.62rem;font-weight:700;letter-spacing:2px;padding:3px 10px;border-radius:20px;background:#00c3ff;color:#000;white-space:nowrap">⚡ YOU</span>`:'';
+        con.innerHTML+=`<div class="team-name-row ${t.cls}">${t.logo?`<img src="${t.logo}" class="team-mini-logo" alt="">`:''}<input type="text" class="team-name-input" value="${t.name}" style="flex:1">${you}</div>`;
+        sel.innerHTML+=`<option value="${i}" ${isMe?'selected':''}>${t.name}</option>`;
+    }
+}
+function addPlayerRow(name='',pts=''){
+    const con=document.getElementById('playersContainer'),idx=con.children.length+1;
+    const row=document.createElement('div');row.className='player-row';
+    row.innerHTML=`<div class="row-num">${idx}</div><input type="text" class="form-control player-name" placeholder="Athlete name" value="${name}" style="flex:2" oninput="updateSummary()"><input type="number" class="form-control player-pts" placeholder="Exp. pts" value="${pts}" min="0" style="flex:1;min-width:88px" oninput="updateSummary()"><button class="btn-remove" onclick="removeRow(this)">✕</button>`;
+    con.appendChild(row);updateSummary();
+}
+function addMultipleRows(n){for(let i=0;i<n;i++)addPlayerRow();}
+function removeRow(btn){btn.parentElement.remove();renumberRows();updateSummary();}
+function renumberRows(){document.querySelectorAll('.player-row .row-num').forEach((el,i)=>el.textContent=i+1);}
+function clearPlayers(){document.getElementById('playersContainer').innerHTML='';updateSummary();}
+function loadPreset(size){
+    clearPlayers();
+    const P={small:[['Arjun',22],['Bharat',18],['Chetan',15],['Deepak',14],['Eshan',12],['Farhan',10],['Ganesh',9],['Hari',8]],medium:[['Arjun',22],['Bharat',18],['Chetan',15],['Deepak',14],['Eshan',12],['Farhan',10],['Ganesh',9],['Hari',8],['Ishaan',7],['Jay',6],['Karan',5],['Lakshman',4],['Manish',3],['Nikhil',3],['Om',2],['Pranav',2]],large:[['Arjun',22],['Bharat',18],['Chetan',15],['Deepak',14],['Eshan',12],['Farhan',10],['Ganesh',9],['Hari',8],['Ishaan',7],['Jay',6],['Karan',5],['Lakshman',4],['Manish',3],['Nikhil',3],['Om',2],['Pranav',2],['Rahul',11],['Suresh',10],['Tarun',8],['Uday',7],['Varun',6],['Wasim',5],['Yash',4],['Zaid',3]]};
+    (P[size]||[]).forEach(([n,p])=>addPlayerRow(n,p));
+}
+function updateSummary(){
+    const names=document.querySelectorAll('.player-name'),pts=document.querySelectorAll('.player-pts');
+    let count=0,total=0,maxPts=0;
+    names.forEach((el,i)=>{const n=el.value.trim(),p=parseFloat(pts[i].value)||0;if(n&&p>0){count++;total+=p;maxPts=Math.max(maxPts,p);}});
+    const card=document.getElementById('summaryCard'),con=document.getElementById('summaryContent');
+    const bud=parseFloat(document.getElementById('budget').value)||60,nT=parseInt(document.getElementById('numTeams').value)||4;
+    const totB=bud*nT,rate=total>0?(totB/total).toFixed(2):'—';
+    if(count>0){card.style.display='block';con.innerHTML=`<div class="s-stat"><div class="s-val" style="color:#00c3ff">${count}</div><div class="s-lbl">Athletes</div></div><div class="s-stat"><div class="s-val" style="color:#39ff14">${total}</div><div class="s-lbl">Total Pts</div></div><div class="s-stat"><div class="s-val" style="color:#ff3333">${totB}cr</div><div class="s-lbl">Total Budget</div></div><div class="s-stat"><div class="s-val" style="color:#f0b429">${rate}cr</div><div class="s-lbl">Market Rate</div></div><div class="s-stat"><div class="s-val" style="color:#d2a8ff">${maxPts}</div><div class="s-lbl">Top Athlete</div></div>`;}else{card.style.display='none';}
+}
+function startAuction(){
+    const names=document.querySelectorAll('.player-name'),pts=document.querySelectorAll('.player-pts'),tInputs=document.querySelectorAll('.team-name-input'),errEl=document.getElementById('errorMsg');
+    const players=[],seen=new Set();
+    for(let i=0;i<names.length;i++){const n=names[i].value.trim(),p=parseFloat(pts[i].value)||0;if(n&&p>0){if(seen.has(n.toLowerCase())){errEl.textContent=`Duplicate athlete: "${n}"`;errEl.style.display='block';return;}seen.add(n.toLowerCase());players.push({name:n,points:p});}}
+    if(players.length<2){errEl.textContent='Add at least 2 athletes with points > 0';errEl.style.display='block';return;}
+    errEl.style.display='none';
+    const teamNames=[];tInputs.forEach(el=>teamNames.push(el.value.trim()||'Captain'));
+    const rawMinBid=parseFloat(document.getElementById('minBid').value);
+    const minBidVal=isNaN(rawMinBid)||rawMinBid<0?0:rawMinBid;
+    fetch('/create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({players,num_teams:parseInt(document.getElementById('numTeams').value)||4,budget:parseFloat(document.getElementById('budget').value)||60,min_bid:minBidVal,my_team_id:parseInt(document.getElementById('myTeam').value)||0,team_names:teamNames})}).then(r=>r.json()).then(d=>{if(d.success)window.location.href='/auction';else alert('Error creating auction');}).catch(e=>alert('Error: '+e));
+}
+</script>
 </body>
 </html>

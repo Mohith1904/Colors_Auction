@@ -53,11 +53,13 @@ class AuctionBidModel:
     def _competition_ceiling(self):
         opp = {}
         for t in self.teams:
-            if t['id'] != self.my_team_id and t['budget'] >= self.min_bid:
+            if t['id'] != self.my_team_id and t['budget'] > 0:
                 opp[t['name']] = t['budget']
         if not opp:
             return self.min_bid, opp
-        return max(opp.values()) + 1, opp
+        # Increment by min_bid unit (1 cr floor) so ceiling scales with bid unit
+        increment = self.min_bid if self.min_bid > 0 else 1
+        return max(opp.values()) + increment, opp
 
     def _scarcity_premium(self, player_pts):
         if not self.remaining_players:
@@ -92,7 +94,9 @@ class AuctionBidModel:
         if player_name not in self.remaining_players:
             return None
         me = self.teams[self.my_team_id]
-        if me['budget'] < self.min_bid:
+        # Only block recommendation if budget is truly negative (should never happen)
+        # Budget=0 is still valid when min_bid=0 (free picks allowed)
+        if me['budget'] < 0:
             return None
 
         pts = self.remaining_players[player_name]
@@ -104,6 +108,7 @@ class AuctionBidModel:
         standing = self._standing_adjustment()
         strategic = fv * scarcity * standing
 
+        # min_bid floor of 0 means we can recommend 0 (free pick)
         rec = max(self.min_bid, round(min(budget, ceiling, strategic)))
         rec = min(rec, int(budget))
 
@@ -166,8 +171,9 @@ class AuctionBidModel:
             return False, "Player not found"
         if team_id < 0 or team_id >= len(self.teams):
             return False, "Invalid team"
-        if price < self.min_bid:
-            return False, f"Price must be at least {self.min_bid}cr"
+        # Allow price=0 (free/unclaimed picks); only reject negative prices
+        if price < 0:
+            return False, "Price cannot be negative"
 
         t = self.teams[team_id]
         if price > t['budget']:
@@ -393,6 +399,8 @@ def api_pick():
         price = float(price)
     except (TypeError, ValueError):
         return jsonify({'error': 'Invalid team_id or price'}), 400
+    if price < 0:
+        return jsonify({'error': 'Price cannot be negative'}), 400
     ok, result = auction.do_pick(player, team_id, price)
     if ok:
         return jsonify(result)

@@ -1,802 +1,660 @@
-<!DOCTYPE html>
-<html lang="en" data-bs-theme="dark">
+﻿<!DOCTYPE html>
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>🏆 Auction Live</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <title>⚡ Colors Trophy — Live Auction</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        * { box-sizing: border-box; }
-        body { background: #0d1117; color: #c9d1d9; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+        :root{
+            --mamba:#b0b0b0;--mamba-glow:rgba(176,176,176,0.4);--mamba-bg:rgba(176,176,176,0.06);
+            --hawks:#00c3ff;--hawks-glow:rgba(0,195,255,0.4);--hawks-bg:rgba(0,195,255,0.06);
+            --mantis:#39ff14;--mantis-glow:rgba(57,255,20,0.4);--mantis-bg:rgba(57,255,20,0.06);
+            --bulls:#ff3333;--bulls-glow:rgba(255,51,51,0.4);--bulls-bg:rgba(255,51,51,0.06);
+            --bg:#030508;--surface:rgba(255,255,255,0.03);--border:rgba(255,255,255,0.07);
+            --text:#d8e4f0;--muted:#5a7080;--top-h:66px;
+        }
+        html{scroll-behavior:smooth}
+        body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;overflow-x:hidden}
+        #bgCanvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
 
-        .top-bar {
-            background: #161b22;
-            border-bottom: 2px solid #f0b429;
-            padding: 10px 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            position: sticky;
-            top: 0;
-            z-index: 100;
+        /* ── TOP BAR ─────────────────────────────────── */
+        .top-bar{
+            position:sticky;top:0;z-index:200;
+            height:var(--top-h);
+            background:rgba(3,5,8,0.92);
+            border-bottom:1px solid rgba(255,255,255,0.07);
+            backdrop-filter:blur(20px);
+            display:flex;align-items:center;
+            padding:0 18px;gap:16px;
         }
-        .top-bar h2 { color: #f0b429; margin: 0; font-size: 1.3rem; }
+        .top-brand{
+            font-family:'Bebas Neue',sans-serif;
+            font-size:1.5rem;letter-spacing:3px;
+            background:linear-gradient(90deg,var(--hawks),var(--mantis));
+            -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+            white-space:nowrap;flex-shrink:0;
+        }
+        .top-scoreboard{
+            display:flex;align-items:center;gap:8px;
+            flex:1;overflow-x:auto;padding:4px 0;
+        }
+        .top-scoreboard::-webkit-scrollbar{height:2px}
+        .top-scoreboard::-webkit-scrollbar-thumb{background:rgba(0,195,255,0.3)}
+        .tscore-badge{
+            display:flex;align-items:center;gap:6px;
+            background:rgba(255,255,255,0.04);
+            border:1px solid rgba(255,255,255,0.07);
+            border-radius:30px;padding:4px 12px 4px 4px;
+            flex-shrink:0;transition:border-color 0.3s,box-shadow 0.3s;
+            min-width:130px;
+        }
+        .tscore-badge.leader{
+            background:rgba(255,255,255,0.07);
+        }
+        .tscore-badge img{width:30px;height:30px;border-radius:50%;object-fit:contain;padding:2px}
+        .tscore-name{font-family:'Oswald',sans-serif;font-size:0.72rem;letter-spacing:1.5px;font-weight:600;white-space:nowrap}
+        .tscore-pts{font-family:'Bebas Neue',sans-serif;font-size:1.15rem;line-height:1;margin-left:auto}
+        .tscore-bud{font-size:0.62rem;color:var(--muted);margin-left:3px;white-space:nowrap;align-self:flex-end;margin-bottom:1px}
+        .top-actions{display:flex;gap:8px;flex-shrink:0}
+        .btn-top{font-family:'Oswald',sans-serif;font-size:0.72rem;letter-spacing:1.5px;padding:7px 14px;border-radius:8px;cursor:pointer;transition:all 0.2s;border:none;text-decoration:none;display:inline-flex;align-items:center;gap:5px}
+        .btn-undo{background:rgba(255,193,7,0.1);border:1px solid rgba(255,193,7,0.2);color:#ffc107}
+        .btn-undo:hover{background:rgba(255,193,7,0.2);box-shadow:0 0 12px rgba(255,193,7,0.2)}
+        .btn-reset{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);color:var(--muted)}
+        .btn-reset:hover{background:rgba(255,255,255,0.1);color:var(--text)}
 
-        .main-grid {
-            display: grid;
-            grid-template-columns: 300px 1fr 350px;
-            min-height: calc(100vh - 60px);
-            gap: 0;
-        }
-
-        /* LEFT PANEL */
-        .left-panel {
-            background: #161b22;
-            border-right: 1px solid #30363d;
-            overflow-y: auto;
-            max-height: calc(100vh - 60px);
-            padding: 15px;
-        }
-        .section-title {
-            color: #f0b429;
-            font-size: 0.85rem;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            margin-bottom: 10px;
-            padding-bottom: 5px;
-            border-bottom: 1px solid #30363d;
-        }
-        .team-card {
-            background: #0d1117;
-            border: 1px solid #30363d;
-            border-radius: 8px;
-            padding: 12px;
-            margin-bottom: 10px;
-            cursor: default;
-            transition: border-color 0.2s;
-        }
-        .team-card.is-me { border-color: #f0b429; }
-        .team-card .team-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .team-name { font-weight: 700; font-size: 0.95rem; }
-        .team-name .me-tag {
-            background: #f0b429;
-            color: #0d1117;
-            font-size: 0.65rem;
-            padding: 1px 6px;
-            border-radius: 3px;
-            margin-left: 5px;
-        }
-        .team-stats {
-            display: flex;
-            gap: 12px;
-            margin-top: 8px;
-            font-size: 0.8rem;
-        }
-        .stat { text-align: center; }
-        .stat-value { font-weight: 700; font-size: 1rem; }
-        .stat-value.budget { color: #3fb950; }
-        .stat-value.points { color: #58a6ff; }
-        .stat-value.projected { color: #d2a8ff; }
-        .team-players {
-            margin-top: 8px;
-            font-size: 0.75rem;
-            color: #8b949e;
-        }
-        .team-players span {
-            display: inline-block;
-            background: #21262d;
-            padding: 2px 8px;
-            border-radius: 4px;
-            margin: 2px;
+        /* ── MAIN GRID ────────────────────────────────── */
+        .main-grid{
+            display:grid;
+            grid-template-columns:280px 1fr 320px;
+            min-height:calc(100vh - var(--top-h));
+            position:relative;z-index:1;
         }
 
-        /* CENTER PANEL */
-        .center-panel {
-            overflow-y: auto;
-            max-height: calc(100vh - 60px);
-            padding: 20px;
+        /* ── PANELS ───────────────────────────────────── */
+        .left-panel,.right-panel{
+            overflow-y:auto;
+            max-height:calc(100vh - var(--top-h));
+            padding:16px;
         }
-        .recommend-box {
-            background: #161b22;
-            border: 2px solid #f0b429;
-            border-radius: 12px;
-            padding: 20px;
-            margin-bottom: 20px;
-            display: none;
-        }
-        .recommend-box.active { display: block; }
-        .rec-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 15px;
-        }
-        .rec-player-name { font-size: 1.5rem; font-weight: 700; color: #f0b429; }
-        .rec-player-pts {
-            background: #58a6ff;
-            color: white;
-            padding: 4px 14px;
-            border-radius: 20px;
-            font-weight: 700;
-        }
-        .rec-big-number {
-            text-align: center;
-            padding: 15px;
-            background: #0d1117;
-            border-radius: 10px;
-            margin: 10px 0;
-        }
-        .rec-big-number .label { font-size: 0.85rem; color: #8b949e; }
-        .rec-big-number .value {
-            font-size: 2.8rem;
-            font-weight: 900;
-            color: #f0b429;
-        }
-        .rec-big-number .sub { font-size: 0.8rem; color: #8b949e; }
-        .rec-details {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-            margin: 15px 0;
-        }
-        .rec-detail {
-            background: #0d1117;
-            padding: 8px 12px;
-            border-radius: 6px;
-            display: flex;
-            justify-content: space-between;
-        }
-        .rec-detail .label { color: #8b949e; font-size: 0.8rem; }
-        .rec-detail .val { font-weight: 700; font-size: 0.9rem; }
-        .val.green { color: #3fb950; }
-        .val.blue { color: #58a6ff; }
-        .val.yellow { color: #f0b429; }
-        .val.red { color: #f85149; }
-        .val.purple { color: #d2a8ff; }
+        .left-panel{background:rgba(0,0,0,0.25);border-right:1px solid var(--border)}
+        .right-panel{background:rgba(0,0,0,0.25);border-left:1px solid var(--border)}
+        .center-panel{overflow-y:auto;max-height:calc(100vh - var(--top-h));padding:18px 20px}
 
-        .what-if-table {
-            width: 100%;
-            font-size: 0.8rem;
-            border-collapse: collapse;
-            margin-top: 10px;
+        .panel-label{
+            font-family:'Oswald',sans-serif;font-size:0.65rem;font-weight:600;
+            letter-spacing:3px;text-transform:uppercase;color:var(--muted);
+            margin-bottom:12px;padding-bottom:8px;
+            border-bottom:1px solid var(--border);
+            display:flex;align-items:center;gap:8px;
         }
-        .what-if-table th {
-            background: #0d1117;
-            padding: 8px;
-            text-align: center;
-            color: #8b949e;
-            border-bottom: 1px solid #30363d;
-        }
-        .what-if-table td {
-            padding: 6px 8px;
-            text-align: center;
-            border-bottom: 1px solid #21262d;
-        }
-        .what-if-table tr.rec-row { background: rgba(240, 180, 41, 0.1); }
 
-        /* PICK FORM */
-        .pick-form {
-            background: #161b22;
-            border: 1px solid #30363d;
-            border-radius: 12px;
-            padding: 20px;
-            margin-bottom: 20px;
+        /* ── TEAM CARDS (LEFT) ────────────────────────── */
+        .team-card{
+            background:var(--surface);
+            border:1px solid var(--border);
+            border-radius:14px;padding:14px;
+            margin-bottom:10px;
+            transition:border-color 0.3s,box-shadow 0.3s;
+            position:relative;overflow:hidden;
         }
-        .pick-form h4 { color: #3fb950; margin-bottom: 15px; }
+        .team-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;opacity:0.6;}
+        .team-card.is-me{border-width:1.5px}
+        .team-card-header{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+        .tc-logo{width:38px;height:38px;border-radius:50%;object-fit:contain;padding:3px;flex-shrink:0;background:rgba(0,0,0,0.4)}
+        .tc-info{flex:1;min-width:0}
+        .tc-name{font-family:'Oswald',sans-serif;font-size:0.9rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .tc-pos{font-size:0.65rem;color:var(--muted);letter-spacing:1px}
+        .me-tag{font-family:'Oswald',sans-serif;font-size:0.55rem;font-weight:700;letter-spacing:2px;padding:2px 8px;border-radius:10px;background:var(--hawks);color:#000;flex-shrink:0}
+        .tc-stats{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:4px;margin-bottom:8px}
+        .tc-stat{background:rgba(0,0,0,0.25);border-radius:6px;padding:6px 4px;text-align:center}
+        .tc-stat-val{font-family:'Bebas Neue',sans-serif;font-size:1.05rem;line-height:1}
+        .tc-stat-lbl{font-size:0.55rem;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-top:1px}
+        .budget-bar{height:3px;border-radius:2px;margin-bottom:8px;background:rgba(255,255,255,0.06);overflow:hidden}
+        .budget-bar-fill{height:100%;border-radius:2px;transition:width 0.6s ease}
+        .tc-players{display:flex;flex-wrap:wrap;gap:3px}
+        .tc-player-tag{font-size:0.66rem;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.07);padding:2px 7px;border-radius:4px;color:#8899aa}
 
-        /* PICK LOG */
-        .pick-log {
-            margin-top: 20px;
+        /* ── REC BOX ──────────────────────────────────── */
+        .rec-box{
+            background:rgba(0,0,0,0.4);
+            border:1.5px solid rgba(255,255,255,0.08);
+            border-radius:18px;padding:22px;
+            margin-bottom:18px;display:none;
+            position:relative;overflow:hidden;
         }
-        .log-entry {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 8px 12px;
-            background: #161b22;
-            border: 1px solid #30363d;
-            border-radius: 8px;
-            margin-bottom: 6px;
-            font-size: 0.85rem;
+        .rec-box.active{display:block;animation:recPop 0.45s cubic-bezier(0.34,1.56,0.64,1) both}
+        @keyframes recPop{from{opacity:0;transform:scale(0.95)}to{opacity:1;transform:scale(1)}}
+        .rec-box::before{
+            content:'';position:absolute;inset:0;border-radius:18px;
+            background:linear-gradient(135deg,rgba(0,195,255,0.04),transparent 60%);
+            pointer-events:none;
         }
-        .log-num {
-            background: #30363d;
-            width: 28px; height: 28px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 700;
-            font-size: 0.75rem;
-            flex-shrink: 0;
+        /* animated border */
+        .rec-box::after{
+            content:'';position:absolute;inset:-1px;border-radius:18px;
+            background:linear-gradient(90deg,transparent 50%,var(--hawks) 50%);
+            background-size:200% 100%;
+            animation:borderRun 3s linear infinite;
+            -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+            -webkit-mask-composite:xor;mask-composite:exclude;
+            padding:1.5px;opacity:0.35;pointer-events:none;
         }
-        .verdict-steal { color: #3fb950; font-weight: 700; }
-        .verdict-good { color: #58a6ff; }
-        .verdict-slight_over { color: #f0b429; }
-        .verdict-overpaid { color: #f85149; font-weight: 700; }
+        @keyframes borderRun{0%{background-position:200% 0}100%{background-position:-200% 0}}
+        .rec-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:8px}
+        .rec-player-name{font-family:'Bebas Neue',sans-serif;font-size:1.8rem;letter-spacing:2px;color:var(--hawks)}
+        .rec-pts-badge{background:rgba(0,195,255,0.15);border:1px solid rgba(0,195,255,0.3);color:var(--hawks);padding:4px 14px;border-radius:20px;font-family:'Oswald',sans-serif;font-size:0.82rem;font-weight:600;letter-spacing:1px}
+        .rec-bid-block{text-align:center;padding:18px;background:rgba(0,0,0,0.35);border-radius:12px;margin:12px 0;border:1px solid rgba(0,195,255,0.1)}
+        .rec-bid-label{font-family:'Oswald',sans-serif;font-size:0.65rem;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+        .rec-bid-num{font-family:'Bebas Neue',sans-serif;font-size:4rem;line-height:1;color:var(--hawks);text-shadow:0 0 30px rgba(0,195,255,0.5);animation:numPulse 2s ease infinite}
+        @keyframes numPulse{0%,100%{text-shadow:0 0 30px rgba(0,195,255,0.5)}50%{text-shadow:0 0 50px rgba(0,195,255,0.9),0 0 80px rgba(0,195,255,0.3)}}
+        .rec-fv-sub{font-size:0.75rem;color:var(--muted);margin-top:4px}
+        .rec-details{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:14px 0}
+        .rec-detail{background:rgba(0,0,0,0.3);padding:8px 12px;border-radius:8px;display:flex;justify-content:space-between;align-items:center;border:1px solid rgba(255,255,255,0.05)}
+        .rec-detail .rlbl{color:var(--muted);font-size:0.73rem}
+        .rec-detail .rval{font-weight:700;font-size:0.85rem}
+        .opp-cost-box{padding:10px 14px;border-radius:10px;font-size:0.82rem;margin:10px 0}
+        .opp-good{background:rgba(57,255,20,0.06);border:1px solid rgba(57,255,20,0.2)}
+        .opp-bad{background:rgba(255,51,51,0.06);border:1px solid rgba(255,51,51,0.2)}
+        /* what-if */
+        .wi-table{width:100%;font-size:0.74rem;border-collapse:collapse;margin-top:10px}
+        .wi-table th{background:rgba(0,0,0,0.3);padding:7px 6px;text-align:center;color:var(--muted);font-family:'Oswald',sans-serif;font-size:0.65rem;letter-spacing:1.5px;border-bottom:1px solid var(--border)}
+        .wi-table td{padding:6px;text-align:center;border-bottom:1px solid rgba(255,255,255,0.04)}
+        .wi-table tr.wi-rec{background:rgba(0,195,255,0.06)}
+        .wi-table tr:hover{background:rgba(255,255,255,0.03)}
+        .sec-label{font-family:'Oswald',sans-serif;font-size:0.65rem;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin:14px 0 8px;display:flex;align-items:center;gap:8px}
+        .sec-label::after{content:'';flex:1;height:1px;background:var(--border)}
 
-        /* RIGHT PANEL */
-        .right-panel {
-            background: #161b22;
-            border-left: 1px solid #30363d;
-            overflow-y: auto;
-            max-height: calc(100vh - 60px);
-            padding: 15px;
+        /* ── PICK FORM ────────────────────────────────── */
+        .pick-form-card{
+            background:rgba(0,0,0,0.3);
+            border:1px solid var(--border);
+            border-radius:14px;padding:18px;
+            margin-bottom:16px;
         }
-        .player-pool-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 8px 12px;
-            background: #0d1117;
-            border: 1px solid #30363d;
-            border-radius: 6px;
-            margin-bottom: 5px;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-        .player-pool-item:hover {
-            border-color: #f0b429;
-            background: #161b22;
-        }
-        .player-pool-item.selected {
-            border-color: #f0b429;
-            background: rgba(240, 180, 41, 0.08);
-        }
-        .pool-name { font-weight: 600; font-size: 0.9rem; }
-        .pool-pts {
-            background: #21262d;
-            padding: 2px 10px;
-            border-radius: 10px;
-            font-size: 0.8rem;
-            font-weight: 600;
-            color: #58a6ff;
-        }
-        .pool-fv { font-size: 0.75rem; color: #8b949e; margin-top: 2px; }
+        .pick-form-title{font-family:'Oswald',sans-serif;font-size:0.72rem;letter-spacing:3px;text-transform:uppercase;color:#3fb950;margin-bottom:14px}
+        .pick-grid{display:grid;grid-template-columns:2fr 2fr 1fr 1fr;gap:10px;align-items:end}
+        @media(max-width:900px){.pick-grid{grid-template-columns:1fr 1fr}}
+        .pick-label{font-size:0.65rem;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:5px}
+        select,input[type="number"]{background:rgba(255,255,255,0.04)!important;border:1px solid rgba(255,255,255,0.09)!important;border-radius:8px!important;color:var(--text)!important;padding:9px 12px!important;font-family:'Inter',sans-serif!important;font-size:0.84rem!important;width:100%;transition:border-color 0.2s!important}
+        select:focus,input[type="number"]:focus{outline:none!important;border-color:var(--hawks)!important;box-shadow:0 0 0 2px rgba(0,195,255,0.1)!important}
+        select option{background:#0d1117}
+        .price-wrap{display:flex}
+        .price-wrap input{border-radius:8px 0 0 8px!important;flex:1}
+        .price-suffix{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.09);border-left:none;border-radius:0 8px 8px 0;padding:9px 12px;color:var(--muted);font-size:0.84rem;white-space:nowrap}
+        .btn-confirm{background:linear-gradient(135deg,#238636,#196f2a);border:none;color:#fff;border-radius:8px;padding:10px;font-family:'Oswald',sans-serif;font-size:0.78rem;letter-spacing:2px;cursor:pointer;transition:all 0.2s;width:100%}
+        .btn-confirm:hover{box-shadow:0 0 16px rgba(35,134,54,0.4);transform:translateY(-1px)}
 
-        .market-box {
-            background: #0d1117;
-            border: 1px solid #30363d;
-            border-radius: 8px;
-            padding: 12px;
-            margin-bottom: 15px;
+        /* ── PICK LOG ─────────────────────────────────── */
+        .log-entry{
+            display:flex;align-items:center;gap:10px;
+            padding:9px 12px;
+            background:rgba(255,255,255,0.025);
+            border:1px solid var(--border);border-radius:10px;
+            margin-bottom:6px;font-size:0.82rem;
+            transition:border-color 0.2s;
         }
-        .market-stat { display: flex; justify-content: space-between; padding: 3px 0; font-size: 0.85rem; }
+        .log-entry:hover{border-color:rgba(255,255,255,0.12)}
+        .log-num{width:26px;height:26px;border-radius:6px;background:rgba(255,255,255,0.06);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:0.7rem;flex-shrink:0;color:var(--muted)}
+        .log-logo{width:24px;height:24px;border-radius:50%;object-fit:contain;padding:2px;flex-shrink:0}
+        .verdict-steal{color:#39ff14;font-weight:700}
+        .verdict-good{color:#58a6ff}
+        .verdict-slight_over{color:#f0b429}
+        .verdict-overpaid{color:#ff3333;font-weight:700}
 
-        .opp-cost-positive { color: #3fb950; }
-        .opp-cost-negative { color: #f85149; }
+        /* ── RIGHT PANEL ──────────────────────────────── */
+        .tab-strip{display:flex;gap:5px;margin-bottom:14px}
+        .tab-btn{flex:1;padding:8px 4px;border:1px solid var(--border);background:rgba(255,255,255,0.03);color:var(--muted);border-radius:8px;cursor:pointer;text-align:center;font-family:'Oswald',sans-serif;font-size:0.7rem;letter-spacing:1.5px;transition:all 0.2s}
+        .tab-btn.active{background:var(--hawks);color:#000;border-color:var(--hawks);font-weight:600}
+        .tab-content{display:none}
+        .tab-content.active{display:block}
+        .market-box{background:rgba(0,0,0,0.25);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:12px}
+        .mkt-row{display:flex;justify-content:space-between;padding:3px 0;font-size:0.8rem;border-bottom:1px solid rgba(255,255,255,0.04)}
+        .mkt-row:last-child{border-bottom:none}
+        .mkt-row span{color:var(--muted)}
+        .pool-item{
+            display:flex;align-items:center;justify-content:space-between;
+            padding:9px 12px;
+            background:rgba(255,255,255,0.025);
+            border:1px solid var(--border);border-radius:8px;margin-bottom:5px;
+            cursor:pointer;transition:all 0.18s;
+        }
+        .pool-item:hover{border-color:rgba(0,195,255,0.35);background:rgba(0,195,255,0.04)}
+        .pool-item.selected{border-color:var(--hawks);background:rgba(0,195,255,0.07);box-shadow:0 0 10px rgba(0,195,255,0.1)}
+        .pool-name{font-weight:600;font-size:0.86rem}
+        .pool-fv{font-size:0.7rem;color:var(--muted);margin-top:2px}
+        .pool-pts{background:rgba(0,195,255,0.12);border:1px solid rgba(0,195,255,0.2);padding:2px 10px;border-radius:10px;font-size:0.76rem;font-weight:600;color:var(--hawks);white-space:nowrap}
 
-        /* TABS */
-        .tab-btns {
-            display: flex;
-            gap: 5px;
-            margin-bottom: 15px;
-        }
-        .tab-btn {
-            flex: 1;
-            padding: 8px;
-            border: 1px solid #30363d;
-            background: #0d1117;
-            color: #8b949e;
-            border-radius: 6px;
-            cursor: pointer;
-            text-align: center;
-            font-size: 0.8rem;
-            font-weight: 600;
-            transition: all 0.2s;
-        }
-        .tab-btn.active {
-            background: #f0b429;
-            color: #0d1117;
-            border-color: #f0b429;
-        }
-        .tab-content { display: none; }
-        .tab-content.active { display: block; }
+        /* all recs & budget plan */
+        .rec-pool-item{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;background:rgba(255,255,255,0.025);border:1px solid var(--border);border-radius:8px;margin-bottom:5px;cursor:pointer;transition:all 0.18s}
+        .rec-pool-item:hover{border-color:rgba(0,195,255,0.3);background:rgba(0,195,255,0.04)}
+        .plan-summary-box{background:rgba(0,0,0,0.3);border:2px solid rgba(57,255,20,0.25);border-radius:12px;padding:14px;text-align:center;margin-bottom:12px}
+        .plan-big{font-family:'Bebas Neue',sans-serif;font-size:2.4rem;line-height:1;color:var(--mantis)}
+        .plan-item{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:rgba(255,255,255,0.025);border-radius:6px;margin-bottom:4px;font-size:0.78rem}
 
-        /* Budget plan */
-        .plan-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 6px 10px;
-            background: #0d1117;
-            border-radius: 4px;
-            margin-bottom: 4px;
-            font-size: 0.8rem;
-        }
-        .plan-summary {
-            background: #0d1117;
-            border: 2px solid #3fb950;
-            border-radius: 8px;
-            padding: 12px;
-            text-align: center;
-            margin-bottom: 12px;
-        }
-        .plan-summary .big { font-size: 1.8rem; font-weight: 900; color: #3fb950; }
+        .c-green{color:#3fb950} .c-blue{color:#58a6ff} .c-yellow{color:#f0b429}
+        .c-red{color:#f85149}   .c-purple{color:#d2a8ff} .c-hawks{color:var(--hawks)}
+        .c-muted{color:var(--muted)}
+        .occ-pos{color:var(--mantis)} .occ-neg{color:var(--bulls)}
 
-        /* Responsive */
-        @media (max-width: 1100px) {
-            .main-grid {
-                grid-template-columns: 1fr;
-            }
-            .left-panel, .right-panel {
-                max-height: none;
-                border: none;
-            }
-        }
+        ::-webkit-scrollbar{width:3px;height:3px}
+        ::-webkit-scrollbar-thumb{background:rgba(0,195,255,0.2);border-radius:2px}
+        @media(max-width:1100px){.main-grid{grid-template-columns:1fr}.left-panel,.right-panel{max-height:none;border:none}}
     </style>
 </head>
 <body>
-    <!-- TOP BAR -->
-    <div class="top-bar">
-        <h2>🏆 Auction Command Center</h2>
-        <div class="d-flex gap-2">
-            <button class="btn btn-sm btn-outline-warning" onclick="undoLast()">↩ Undo</button>
-            <a class="btn btn-sm btn-outline-secondary" href="/reset">🔄 New Auction</a>
-        </div>
+<canvas id="bgCanvas"></canvas>
+
+<!-- TOP BAR -->
+<div class="top-bar">
+    <div class="top-brand">⚡ COLORS</div>
+    <div class="top-scoreboard" id="topScoreboard"></div>
+    <div class="top-actions">
+        <button class="btn-top btn-undo" onclick="undoLast()">↩ UNDO</button>
+        <a class="btn-top btn-reset" href="/reset">🔄 RESET</a>
+    </div>
+</div>
+
+<div class="main-grid">
+
+    <!-- LEFT: STANDINGS -->
+    <div class="left-panel">
+        <div class="panel-label">📊 Live Standings</div>
+        <div id="teamsContainer"></div>
     </div>
 
-    <div class="main-grid">
-        <!-- LEFT: TEAM STANDINGS -->
-        <div class="left-panel">
-            <div class="section-title">📊 Team Standings</div>
-            <div id="teamsContainer"></div>
-        </div>
-
-        <!-- CENTER: RECOMMEND + PICK + LOG -->
-        <div class="center-panel">
-            <!-- Recommendation Box -->
-            <div class="recommend-box" id="recommendBox">
-                <div class="rec-header">
-                    <span class="rec-player-name" id="recPlayerName"></span>
-                    <span class="rec-player-pts" id="recPlayerPts"></span>
-                </div>
-                <div class="rec-big-number">
-                    <div class="label">RECOMMENDED MAX BID</div>
-                    <div class="value" id="recMaxBid"></div>
-                    <div class="sub" id="recFairValue"></div>
-                </div>
-                <div class="rec-details" id="recDetails"></div>
-
-                <!-- Opportunity Cost -->
-                <div id="recOpCost" style="margin:10px 0;padding:10px;border-radius:8px;font-size:0.9rem;"></div>
-
-                <!-- What-If -->
-                <div style="margin-top:15px">
-                    <div class="section-title">📈 What-If Analysis</div>
-                    <table class="what-if-table">
-                        <thead>
-                            <tr>
-                                <th>Bid Price</th>
-                                <th>Player Pts</th>
-                                <th>Budget Left</th>
-                                <th>Future Pts</th>
-                                <th>Projected Total</th>
-                                <th>Net Value</th>
-                            </tr>
-                        </thead>
-                        <tbody id="whatIfBody"></tbody>
-                    </table>
-                </div>
+    <!-- CENTER: REC + PICK + LOG -->
+    <div class="center-panel">
+        <!-- Recommendation Box -->
+        <div class="rec-box" id="recommendBox">
+            <div class="rec-header">
+                <span class="rec-player-name" id="recPlayerName"></span>
+                <span class="rec-pts-badge" id="recPlayerPts"></span>
             </div>
-
-            <!-- Pick Form -->
-            <div class="pick-form">
-                <h4>✅ Record a Pick</h4>
-                <div class="row g-3">
-                    <div class="col-md-4">
-                        <label class="form-label">Player</label>
-                        <select class="form-select" id="pickPlayer"></select>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label">Won by</label>
-                        <select class="form-select" id="pickTeam"></select>
-                    </div>
-                    <div class="col-md-2">
-                        <label class="form-label">Price</label>
-                        <div class="input-group">
-                            <input type="number" class="form-control" id="pickPrice" min="1" value="1">
-                            <span class="input-group-text">cr</span>
-                        </div>
-                    </div>
-                    <div class="col-md-2 d-flex align-items-end">
-                        <button class="btn btn-success w-100" onclick="recordPick()">Confirm</button>
-                    </div>
-                </div>
+            <div class="rec-bid-block">
+                <div class="rec-bid-label">Recommended Max Bid</div>
+                <div class="rec-bid-num" id="recMaxBid"></div>
+                <div class="rec-fv-sub" id="recFairValue"></div>
             </div>
-
-            <!-- Pick Log -->
-            <div class="pick-log">
-                <div class="section-title">📝 Pick History</div>
-                <div id="pickLogContainer"></div>
+            <div class="rec-details" id="recDetails"></div>
+            <div id="recOpCost" class="opp-cost-box"></div>
+            <div>
+                <div class="sec-label">📈 What-If Analysis</div>
+                <table class="wi-table">
+                    <thead><tr><th>Bid</th><th>Pts</th><th>Left</th><th>Future</th><th>Total</th><th>Net</th></tr></thead>
+                    <tbody id="whatIfBody"></tbody>
+                </table>
             </div>
         </div>
 
-        <!-- RIGHT: PLAYER POOL + MARKET -->
-        <div class="right-panel">
-            <div class="tab-btns">
-                <div class="tab-btn active" onclick="switchTab('pool')">🏃 Player Pool</div>
-                <div class="tab-btn" onclick="switchTab('bids')">💰 All Bids</div>
-                <div class="tab-btn" onclick="switchTab('plan')">🧮 Plan</div>
-            </div>
-
-            <!-- Tab: Player Pool -->
-            <div class="tab-content active" id="tabPool">
-                <div class="market-box" id="marketBox"></div>
-                <div id="playerPoolContainer"></div>
-            </div>
-
-            <!-- Tab: All Recommendations -->
-            <div class="tab-content" id="tabBids">
-                <div id="allRecsContainer"></div>
-            </div>
-
-            <!-- Tab: Budget Plan -->
-            <div class="tab-content" id="tabPlan">
-                <div id="budgetPlanContainer"></div>
+        <!-- Pick Form -->
+        <div class="pick-form-card">
+            <div class="pick-form-title">✅ Record Pick</div>
+            <div class="pick-grid">
+                <div>
+                    <label class="pick-label">Athlete</label>
+                    <select id="pickPlayer"></select>
+                </div>
+                <div>
+                    <label class="pick-label">Won By</label>
+                    <select id="pickTeam"></select>
+                </div>
+                <div>
+                    <label class="pick-label">Price</label>
+                    <div class="price-wrap">
+                        <input type="number" id="pickPrice" min="0" step="0.5" value="1">
+                        <span class="price-suffix">cr</span>
+                    </div>
+                </div>
+                <div>
+                    <label class="pick-label">&nbsp;</label>
+                    <button class="btn-confirm" onclick="recordPick()">CONFIRM</button>
+                </div>
             </div>
         </div>
+
+        <!-- Log -->
+        <div class="sec-label">📝 Pick History</div>
+        <div id="pickLogContainer"></div>
     </div>
 
-    <script>
-        let state = null;
-        let selectedPlayer = null;
+    <!-- RIGHT: POOL + TABS -->
+    <div class="right-panel">
+        <div class="tab-strip">
+            <div class="tab-btn active" onclick="switchTab('pool')">🏃 Pool</div>
+            <div class="tab-btn" onclick="switchTab('bids')">💰 Bids</div>
+            <div class="tab-btn" onclick="switchTab('plan')">🧮 Plan</div>
+        </div>
 
-        // ═══════════════════════════════════════
-        //  INIT
-        // ═══════════════════════════════════════
-        window.onload = () => {
-            refreshAll();
-        };
+        <div class="tab-content active" id="tabPool">
+            <div class="market-box" id="marketBox"></div>
+            <div id="playerPoolContainer"></div>
+        </div>
+        <div class="tab-content" id="tabBids">
+            <div id="allRecsContainer"></div>
+        </div>
+        <div class="tab-content" id="tabPlan">
+            <div id="budgetPlanContainer"></div>
+        </div>
+    </div>
+</div>
 
-        async function refreshAll() {
-            await loadState();
-            renderTeams();
-            renderPlayerPool();
-            renderPickForm();
-            renderPickLog();
-            loadAllRecs();
-            loadBudgetPlan();
-            if (selectedPlayer) {
-                loadRecommendation(selectedPlayer);
-            }
+<script>
+// ── TEAM THEME ────────────────────────────────────────────────────
+const THEME_BY_ID=[
+    {color:'#b0b0b0',glow:'rgba(176,176,176,0.35)',bg:'rgba(176,176,176,0.06)',logo:'/static/black_mamba.jpeg'},
+    {color:'#00c3ff',glow:'rgba(0,195,255,0.35)',  bg:'rgba(0,195,255,0.06)',  logo:'/static/blue_hawks.png'},
+    {color:'#39ff14',glow:'rgba(57,255,20,0.35)',  bg:'rgba(57,255,20,0.06)',  logo:'/static/green_mantis.png'},
+    {color:'#ff3333',glow:'rgba(255,51,51,0.35)',  bg:'rgba(255,51,51,0.06)',  logo:'/static/red_bull.png'},
+];
+function getTheme(t){
+    const n=(t.name||'').toLowerCase();
+    if(n.includes('mamba'))return THEME_BY_ID[0];
+    if(n.includes('hawk')) return THEME_BY_ID[1];
+    if(n.includes('mantis'))return THEME_BY_ID[2];
+    if(n.includes('bull')) return THEME_BY_ID[3];
+    return THEME_BY_ID[t.id%4]||THEME_BY_ID[0];
+}
+
+// ── PARTICLE BG ───────────────────────────────────────────────────
+(function(){
+    const cv=document.getElementById('bgCanvas'),ctx=cv.getContext('2d');
+    const cols=['#b0b0b0','#00c3ff','#39ff14','#ff3333'];
+    let W,H,pts=[];
+    function resize(){W=cv.width=window.innerWidth;H=cv.height=window.innerHeight;}
+    window.addEventListener('resize',resize);resize();
+    for(let i=0;i<80;i++)pts.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.5+0.3,vx:(Math.random()-0.5)*0.25,vy:(Math.random()-0.5)*0.25,color:cols[Math.floor(Math.random()*cols.length)],alpha:Math.random()*0.5+0.08,ph:Math.random()*Math.PI*2,ps:0.007+Math.random()*0.016});
+    function draw(){ctx.clearRect(0,0,W,H);pts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.ph+=p.ps;if(p.x<0)p.x=W;if(p.x>W)p.x=0;if(p.y<0)p.y=H;if(p.y>H)p.y=0;const a=p.alpha*(0.4+0.6*Math.sin(p.ph));ctx.save();ctx.globalAlpha=a;ctx.shadowBlur=8;ctx.shadowColor=p.color;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();ctx.restore();});requestAnimationFrame(draw);}
+    draw();
+})();
+
+// ── STATE ─────────────────────────────────────────────────────────
+let state=null,selectedPlayer=null;
+
+window.onload=()=>refreshAll();
+
+async function refreshAll(){
+    await loadState();
+    renderTeams();
+    renderPlayerPool();
+    renderPickForm();
+    renderPickLog();
+    loadAllRecs();
+    loadBudgetPlan();
+    if(selectedPlayer)loadRecommendation(selectedPlayer);
+}
+
+// ── API ───────────────────────────────────────────────────────────
+async function loadState(){const r=await fetch('/api/state');state=await r.json();}
+
+async function loadRecommendation(playerName){
+    selectedPlayer=playerName;
+    try{
+        const r=await fetch(`/api/recommend/${encodeURIComponent(playerName)}`);
+        if(!r.ok){hideRec();return;}
+        const rec=await r.json();
+        renderRecommendation(rec);
+    }catch(e){hideRec();}
+    document.querySelectorAll('.pool-item').forEach(el=>el.classList.toggle('selected',el.dataset.name===playerName));
+}
+
+async function loadAllRecs(){const r=await fetch('/api/recommend_all');renderAllRecs(await r.json());}
+async function loadBudgetPlan(){const r=await fetch('/api/budget_plan');renderBudgetPlan(await r.json());}
+
+async function recordPick(){
+    const player=document.getElementById('pickPlayer').value;
+    const teamId=parseInt(document.getElementById('pickTeam').value);
+    const price=parseFloat(document.getElementById('pickPrice').value);
+    if(!player||isNaN(price)||price<0){alert('Please fill all fields correctly.');return;}
+    const r=await fetch('/api/pick',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({player,team_id:teamId,price})});
+    if(r.ok){selectedPlayer=null;hideRec();await refreshAll();}
+    else{const err=await r.json();alert('Error: '+(err.error||'Unknown'));}
+}
+
+async function undoLast(){
+    const r=await fetch('/api/undo',{method:'POST'});
+    if(r.ok){selectedPlayer=null;hideRec();await refreshAll();}
+    else alert('Nothing to undo');
+}
+
+// ── RENDER TEAMS ──────────────────────────────────────────────────
+function renderTeams(){
+    const c=document.getElementById('teamsContainer');
+    c.innerHTML='';
+    const board=document.getElementById('topScoreboard');
+    board.innerHTML='';
+    const sorted=[...state.teams].sort((a,b)=>b.points-a.points);
+    const leadPts=sorted[0]?sorted[0].points:0;
+
+    state.teams.forEach(t=>{
+        const th=getTheme(t);
+        const isMe=t.is_me;
+        const meTag=isMe?'<span class="me-tag">⚡ YOU</span>':'';
+        const budPct=Math.max(0,Math.min(100,(t.budget/state.initial_budget)*100));
+        let players='';
+        if(t.players&&Object.keys(t.players).length>0){
+            for(const[pn,info]of Object.entries(t.players))
+                players+=`<span class="tc-player-tag">${pn} <span style="color:${th.color}">${info.pts}pts</span></span>`;
         }
-
-        // ═══════════════════════════════════════
-        //  API CALLS
-        // ═══════════════════════════════════════
-        async function loadState() {
-            const r = await fetch('/api/state');
-            state = await r.json();
-        }
-
-        async function loadRecommendation(playerName) {
-            selectedPlayer = playerName;
-            try {
-                const r = await fetch(`/api/recommend/${encodeURIComponent(playerName)}`);
-                if (!r.ok) { hideRecommendBox(); return; }
-                const rec = await r.json();
-                renderRecommendation(rec);
-            } catch (e) {
-                hideRecommendBox();
-            }
-            // highlight in pool
-            document.querySelectorAll('.player-pool-item').forEach(el => {
-                el.classList.toggle('selected', el.dataset.name === playerName);
-            });
-        }
-
-        async function loadAllRecs() {
-            const r = await fetch('/api/recommend_all');
-            const recs = await r.json();
-            renderAllRecs(recs);
-        }
-
-        async function loadBudgetPlan() {
-            const r = await fetch('/api/budget_plan');
-            const plan = await r.json();
-            renderBudgetPlan(plan);
-        }
-
-        async function recordPick() {
-            const player = document.getElementById('pickPlayer').value;
-            const teamId = parseInt(document.getElementById('pickTeam').value);
-            const price = parseFloat(document.getElementById('pickPrice').value);
-
-            if (!player || isNaN(price) || price < 1) {
-                alert('Please fill all fields correctly.');
-                return;
-            }
-
-            const r = await fetch('/api/pick', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ player, team_id: teamId, price })
-            });
-
-            if (r.ok) {
-                selectedPlayer = null;
-                hideRecommendBox();
-                await refreshAll();
-            } else {
-                const err = await r.json();
-                alert('Error: ' + (err.error || 'Unknown'));
-            }
-        }
-
-        async function undoLast() {
-            const r = await fetch('/api/undo', { method: 'POST' });
-            if (r.ok) {
-                selectedPlayer = null;
-                hideRecommendBox();
-                await refreshAll();
-            } else {
-                alert('Nothing to undo');
-            }
-        }
-
-        // ═══════════════════════════════════════
-        //  RENDER FUNCTIONS
-        // ═══════════════════════════════════════
-
-        function renderTeams() {
-            const c = document.getElementById('teamsContainer');
-            c.innerHTML = '';
-            state.teams.forEach((t, idx) => {
-                const isMeClass = t.is_me ? 'is-me' : '';
-                const meTag = t.is_me ? '<span class="me-tag">YOU</span>' : '';
-                let playersHtml = '';
-                if (t.players && Object.keys(t.players).length > 0) {
-                    playersHtml = '<div class="team-players">';
-                    for (const [pn, info] of Object.entries(t.players)) {
-                        playersHtml += `<span>${pn} (${info.pts}pts / ${info.paid}cr)</span>`;
-                    }
-                    playersHtml += '</div>';
-                }
-                c.innerHTML += `
-                    <div class="team-card ${isMeClass}">
-                        <div class="team-header">
-                            <span class="team-name">#${idx+1} ${t.name}${meTag}</span>
-                        </div>
-                        <div class="team-stats">
-                            <div class="stat">
-                                <div class="stat-value budget">${t.budget}cr</div>
-                                <div class="text-muted" style="font-size:0.7rem">Budget</div>
-                            </div>
-                            <div class="stat">
-                                <div class="stat-value points">${t.points}</div>
-                                <div class="text-muted" style="font-size:0.7rem">Points</div>
-                            </div>
-                            <div class="stat">
-                                <div class="stat-value" style="color:#8b949e">${t.player_count}</div>
-                                <div class="text-muted" style="font-size:0.7rem">Players</div>
-                            </div>
-                            <div class="stat">
-                                <div class="stat-value projected">~${t.projected}</div>
-                                <div class="text-muted" style="font-size:0.7rem">Projected</div>
-                            </div>
-                        </div>
-                        ${playersHtml}
-                    </div>
-                `;
-            });
-        }
-
-        function renderPlayerPool() {
-            const mc = document.getElementById('marketBox');
-            mc.innerHTML = `
-                <div class="market-stat"><span>Remaining Players</span><strong>${state.remaining_count}</strong></div>
-                <div class="market-stat"><span>Total Pts in Pool</span><strong>${state.total_remaining_pts}</strong></div>
-                <div class="market-stat"><span>Total Budget in Play</span><strong>${state.total_remaining_budget}cr</strong></div>
-                <div class="market-stat"><span>Market Rate</span><strong style="color:#f0b429">${state.market_rate} cr/pt</strong></div>
-            `;
-
-            const pc = document.getElementById('playerPoolContainer');
-            pc.innerHTML = '';
-            state.remaining_players.forEach(p => {
-                const selClass = (selectedPlayer === p.name) ? 'selected' : '';
-                pc.innerHTML += `
-                    <div class="player-pool-item ${selClass}"
-                         data-name="${p.name}">
-                        <div>
-                            <div class="pool-name">${p.name}</div>
-                            <div class="pool-fv">Fair value: ${p.fair_value}cr</div>
-                        </div>
-                        <span class="pool-pts">${p.pts} pts</span>
-                    </div>
-                `;
-            });
-        }
-
-        function renderRecommendation(rec) {
-            const box = document.getElementById('recommendBox');
-            box.classList.add('active');
-
-            document.getElementById('recPlayerName').textContent = rec.player_name;
-            document.getElementById('recPlayerPts').textContent = rec.player_pts + ' pts';
-            document.getElementById('recMaxBid').textContent = rec.recommended + 'cr';
-            document.getElementById('recFairValue').textContent =
-                `Fair value: ${rec.fair_value}cr │ Try to win near: ${Math.max(1, Math.round(rec.fair_value))}cr`;
-
-            // Details grid
-            const d = document.getElementById('recDetails');
-            d.innerHTML = `
-                <div class="rec-detail"><span class="label">Your Budget</span><span class="val green">${rec.my_budget}cr</span></div>
-                <div class="rec-detail"><span class="label">Market Rate</span><span class="val blue">${rec.market_rate} cr/pt</span></div>
-                <div class="rec-detail"><span class="label">Fair Value</span><span class="val yellow">${rec.fair_value}cr</span></div>
-                <div class="rec-detail"><span class="label">Competition Max</span><span class="val red">${rec.ceiling}cr</span></div>
-                <div class="rec-detail"><span class="label">Scarcity</span><span class="val purple">${rec.scarcity}x (${rec.scarcity_label})</span></div>
-                <div class="rec-detail"><span class="label">Standing</span><span class="val blue">${rec.standing}x (${rec.standing_label})</span></div>
-            `;
-
-            // Opportunity Cost
-            const oc = document.getElementById('recOpCost');
-            if (rec.opp_cost >= 0) {
-                oc.style.background = 'rgba(63, 185, 80, 0.1)';
-                oc.style.border = '1px solid #3fb950';
-                oc.innerHTML = `
-                    ✅ <strong>Good Deal!</strong> Net value: +${rec.opp_cost} pts above market.
-                    <br><small>After bidding ${rec.recommended}cr, you'd have ${rec.remaining_after}cr left
-                    → could buy ~${rec.future_pts} more pts at market rate.</small>
-                `;
-            } else {
-                oc.style.background = 'rgba(248, 81, 73, 0.1)';
-                oc.style.border = '1px solid #f85149';
-                oc.innerHTML = `
-                    ⚠️ <strong>Overpaying</strong> by ${Math.abs(rec.opp_cost)} pts vs market rate.
-                    <br><small>Consider letting this one go and spending on better-value players.</small>
-                `;
-            }
-
-            // What-If
-            const wb = document.getElementById('whatIfBody');
-            wb.innerHTML = '';
-            rec.what_if.forEach(w => {
-                const cls = w.is_recommended ? 'rec-row' : '';
-                const nvClass = w.net_value >= 0 ? 'opp-cost-positive' : 'opp-cost-negative';
-                const tag = w.is_recommended ? ' ◄ REC' : '';
-                wb.innerHTML += `
-                    <tr class="${cls}">
-                        <td><strong>${w.price}cr</strong>${tag}</td>
-                        <td>${w.pts}</td>
-                        <td>${w.leftover}cr</td>
-                        <td>${w.future_pts}</td>
-                        <td><strong>${w.total}</strong></td>
-                        <td class="${nvClass}">${w.net_value >= 0 ? '+' : ''}${w.net_value}</td>
-                    </tr>
-                `;
-            });
-
-            // Auto-fill pick form
-            document.getElementById('pickPlayer').value = rec.player_name;
-            document.getElementById('pickPrice').value = rec.recommended;
-        }
-
-        function hideRecommendBox() {
-            document.getElementById('recommendBox').classList.remove('active');
-        }
-
-        function renderPickForm() {
-            const ps = document.getElementById('pickPlayer');
-            const ts = document.getElementById('pickTeam');
-            const currentPlayer = ps.value;
-            const currentTeam = ts.value;
-
-            ps.innerHTML = '<option value="">Select player...</option>';
-            state.remaining_players.forEach(p => {
-                const sel = (p.name === currentPlayer || p.name === selectedPlayer) ? 'selected' : '';
-                ps.innerHTML += `<option value="${p.name}" ${sel}>${p.name} (${p.pts}pts)</option>`;
-            });
-
-            ts.innerHTML = '';
-            state.teams.forEach(t => {
-                const tag = t.is_me ? ' ⭐(YOU)' : '';
-                const dis = t.budget < 1 ? 'disabled' : '';
-                const sel = (String(t.id) === currentTeam) ? 'selected' : '';
-                ts.innerHTML += `<option value="${t.id}" ${dis} ${sel}>${t.name}${tag} (${t.budget}cr)</option>`;
-            });
-        }
-
-        function renderPickLog() {
-            const c = document.getElementById('pickLogContainer');
-            c.innerHTML = '';
-            if (!state.pick_log || state.pick_log.length === 0) {
-                c.innerHTML = '<p class="text-muted small">No picks yet. Click a player → Get recommendation → Record pick.</p>';
-                return;
-            }
-            [...state.pick_log].reverse().forEach((log, i) => {
-                const num = state.pick_log.length - i;
-                const meTag = log.is_me ? ' ⭐' : '';
-                let verdictText = '';
-                if (log.verdict === 'steal')        verdictText = '🟢 STEAL!';
-                else if (log.verdict === 'good')    verdictText = '✅ Good';
-                else if (log.verdict === 'slight_over') verdictText = '🟡 Slight Over';
-                else                                verdictText = '🔴 Overpaid';
-
-                c.innerHTML += `
-                    <div class="log-entry">
-                        <div class="log-num">${num}</div>
-                        <div style="flex:1">
-                            <strong>${log.player}</strong> → ${log.team}${meTag}
-                            <br><small class="text-muted">${log.price}cr (fair: ${log.fair_value}cr) │ ${log.pts}pts</small>
-                        </div>
-                        <span class="verdict-${log.verdict}">${verdictText}</span>
-                    </div>
-                `;
-            });
-        }
-
-        function renderAllRecs(recs) {
-            const c = document.getElementById('allRecsContainer');
-            c.innerHTML = '<div class="section-title">💰 Recommended Max Bids</div>';
-            recs.forEach(r => {
-                const nvClass = r.net_value >= 0 ? 'opp-cost-positive' : 'opp-cost-negative';
-                const nvSign = r.net_value >= 0 ? '+' : '';
-                c.innerHTML += `
-                    <div class="player-pool-item" data-name="${r.name}" data-action="load-rec">
-                        <div>
-                            <div class="pool-name">${r.name}</div>
-                            <div class="pool-fv">Fair: ${r.fair_value}cr │
-                                <span class="${nvClass}">Net: ${nvSign}${r.net_value}</span>
-                            </div>
-                        </div>
-                        <div style="text-align:right">
-                            <div style="font-weight:700;color:#f0b429">${r.max_bid}cr</div>
-                            <div style="font-size:0.75rem;color:#8b949e">${r.pts}pts</div>
-                        </div>
-                    </div>
-                `;
-            });
-            // Add event listeners for rec items
-            document.querySelectorAll('[data-action="load-rec"]').forEach(el => {
-                el.addEventListener('click', () => {
-                    loadRecommendation(el.dataset.name);
-                    switchTab('pool');
-                });
-            });
-        }
-
-        function renderBudgetPlan(plan) {
-            const c = document.getElementById('budgetPlanContainer');
-            c.innerHTML = `
-                <div class="plan-summary">
-                    <div class="big">${plan.projected_pts} pts</div>
-                    <div class="text-muted">Projected if you buy optimally</div>
-                    <div style="margin-top:8px;font-size:0.85rem">
-                        ${plan.player_count} players │ ${plan.budget_used}cr used │ ${plan.budget_remaining}cr left
-                    </div>
+        c.innerHTML+=`
+        <div class="team-card${isMe?' is-me':''}" style="border-color:${th.color}22;background:${th.bg};">
+            <div style="position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,${th.color},transparent);opacity:0.7"></div>
+            <div class="team-card-header">
+                <img src="${th.logo}" class="tc-logo" style="border:1.5px solid ${th.color}44;box-shadow:0 0 10px ${th.glow}" alt="">
+                <div class="tc-info">
+                    <div class="tc-name" style="color:${th.color}">${t.name}</div>
+                    <div class="tc-pos">#${state.teams.indexOf(t)+1} CAPTAIN</div>
                 </div>
-                <div class="section-title">🧮 Optimal Buy Order (by efficiency)</div>
-            `;
-            plan.plan.forEach(p => {
-                c.innerHTML += `
-                    <div class="plan-item">
-                        <span><strong>${p.name}</strong> (${p.pts}pts)</span>
-                        <span>
-                            <span style="color:#f0b429">${p.fv}cr</span>
-                            <span class="text-muted" style="font-size:0.7rem">eff: ${p.eff}</span>
-                        </span>
-                    </div>
-                `;
-            });
-        }
+                ${meTag}
+            </div>
+            <div class="tc-stats">
+                <div class="tc-stat"><div class="tc-stat-val" style="color:#3fb950">${t.budget}cr</div><div class="tc-stat-lbl">Budget</div></div>
+                <div class="tc-stat"><div class="tc-stat-val" style="color:${th.color}">${t.points}</div><div class="tc-stat-lbl">Pts</div></div>
+                <div class="tc-stat"><div class="tc-stat-val" style="color:#8899aa">${t.player_count}</div><div class="tc-stat-lbl">Players</div></div>
+                <div class="tc-stat"><div class="tc-stat-val" style="color:#d2a8ff">~${t.projected}</div><div class="tc-stat-lbl">Proj</div></div>
+            </div>
+            <div class="budget-bar"><div class="budget-bar-fill" style="width:${budPct}%;background:linear-gradient(90deg,${th.color},${th.color}88)"></div></div>
+            ${players?`<div class="tc-players">${players}</div>`:''}
+        </div>`;
+    });
 
-        // ═══════════════════════════════════════
-        //  TABS
-        // ═══════════════════════════════════════
-        function switchTab(tabName) {
-            document.querySelectorAll('.tab-btn').forEach((btn, i) => {
-                const tabs = ['pool', 'bids', 'plan'];
-                btn.classList.toggle('active', tabs[i] === tabName);
-            });
-            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-            const tabMap = { pool: 'tabPool', bids: 'tabBids', plan: 'tabPlan' };
-            document.getElementById(tabMap[tabName]).classList.add('active');
-        }
-    </script>
+    // Top scoreboard
+    sorted.forEach(t=>{
+        const th=getTheme(t);
+        const isLeader=t.points===leadPts&&t.points>0;
+        board.innerHTML+=`
+        <div class="tscore-badge${isLeader?' leader':''}" style="border-color:${th.color}33;${isLeader?`box-shadow:0 0 12px ${th.glow};`:''}">
+            <img src="${th.logo}" style="background:rgba(0,0,0,0.4);box-shadow:0 0 6px ${th.glow}" alt="">
+            <div>
+                <div class="tscore-name" style="color:${th.color}">${t.name.split(' ')[0].toUpperCase()}</div>
+                <div style="font-size:0.58rem;color:var(--muted)">${t.budget}cr left</div>
+            </div>
+            <div style="margin-left:auto;text-align:right">
+                <div class="tscore-pts" style="color:${th.color}">${t.points}</div>
+                <div class="tscore-bud">pts</div>
+            </div>
+            ${isLeader?'<div style="font-size:0.65rem;margin-left:2px">👑</div>':''}
+        </div>`;
+    });
+}
+
+// ── RENDER PLAYER POOL ────────────────────────────────────────────
+function renderPlayerPool(){
+    const mc=document.getElementById('marketBox');
+    mc.innerHTML=`
+        <div class="mkt-row"><span>Remaining Athletes</span><strong>${state.remaining_count}</strong></div>
+        <div class="mkt-row"><span>Total Pool Pts</span><strong style="color:#39ff14">${state.total_remaining_pts}</strong></div>
+        <div class="mkt-row"><span>Total Budget in Play</span><strong style="color:#3fb950">${state.total_remaining_budget}cr</strong></div>
+        <div class="mkt-row"><span>Market Rate</span><strong style="color:#f0b429">${state.market_rate} cr/pt</strong></div>`;
+
+    const pc=document.getElementById('playerPoolContainer');
+    pc.innerHTML='';
+    state.remaining_players.forEach(p=>{
+        const sel=(selectedPlayer===p.name)?'selected':'';
+        pc.innerHTML+=`
+        <div class="pool-item ${sel}" data-name="${p.name}">
+            <div><div class="pool-name">${p.name}</div><div class="pool-fv">Fair value: ${p.fair_value}cr</div></div>
+            <span class="pool-pts">${p.pts} pts</span>
+        </div>`;
+    });
+    document.querySelectorAll('.pool-item').forEach(el=>el.addEventListener('click',()=>loadRecommendation(el.dataset.name)));
+}
+
+// ── RENDER RECOMMENDATION ──────────────────────────────────────────
+function renderRecommendation(rec){
+    document.getElementById('recommendBox').classList.add('active');
+    document.getElementById('recPlayerName').textContent=rec.player_name;
+    document.getElementById('recPlayerPts').textContent=rec.player_pts+' pts';
+
+    // animate the bid number
+    const bidEl=document.getElementById('recMaxBid');
+    animateNum(bidEl,0,rec.recommended,'cr');
+
+    document.getElementById('recFairValue').textContent=`Fair value: ${rec.fair_value}cr  |  Target: ${Math.max(1,Math.round(rec.fair_value))}cr`;
+    document.getElementById('recDetails').innerHTML=`
+        <div class="rec-detail"><span class="rlbl">Your Budget</span><span class="rval c-green">${rec.my_budget}cr</span></div>
+        <div class="rec-detail"><span class="rlbl">Market Rate</span><span class="rval c-blue">${rec.market_rate} cr/pt</span></div>
+        <div class="rec-detail"><span class="rlbl">Fair Value</span><span class="rval c-yellow">${rec.fair_value}cr</span></div>
+        <div class="rec-detail"><span class="rlbl">Competition Max</span><span class="rval c-red">${rec.ceiling}cr</span></div>
+        <div class="rec-detail"><span class="rlbl">Scarcity</span><span class="rval c-purple">${rec.scarcity}x (${rec.scarcity_label})</span></div>
+        <div class="rec-detail"><span class="rlbl">Standing</span><span class="rval c-blue">${rec.standing}x (${rec.standing_label})</span></div>`;
+
+    const oc=document.getElementById('recOpCost');
+    if(rec.opp_cost>=0){
+        oc.className='opp-cost-box opp-good';
+        oc.innerHTML=`<strong style="color:#39ff14">✅ Good Deal!</strong> Net value: +${rec.opp_cost} pts above market.<br><small style="color:var(--muted)">After ${rec.recommended}cr → ${rec.remaining_after}cr left → ~${rec.future_pts} more pts possible.</small>`;
+    }else{
+        oc.className='opp-cost-box opp-bad';
+        oc.innerHTML=`<strong style="color:#ff3333">⚠️ Overpaying</strong> by ${Math.abs(rec.opp_cost)} pts vs market.<br><small style="color:var(--muted)">Consider better-value players.</small>`;
+    }
+
+    const wb=document.getElementById('whatIfBody');
+    wb.innerHTML='';
+    rec.what_if.forEach(w=>{
+        const cls=w.is_recommended?'wi-rec':'';
+        const nc=w.net_value>=0?'occ-pos':'occ-neg';
+        const tag=w.is_recommended?' ◄':'';
+        wb.innerHTML+=`<tr class="${cls}"><td><strong>${w.price}cr${tag}</strong></td><td>${w.pts}</td><td>${w.leftover}cr</td><td>${w.future_pts}</td><td><strong>${w.total}</strong></td><td class="${nc}">${w.net_value>=0?'+':''}${w.net_value}</td></tr>`;
+    });
+
+    document.getElementById('pickPlayer').value=rec.player_name;
+    document.getElementById('pickPrice').value=rec.recommended;
+}
+
+function hideRec(){document.getElementById('recommendBox').classList.remove('active');}
+
+// ── RENDER PICK FORM ──────────────────────────────────────────────
+function renderPickForm(){
+    const ps=document.getElementById('pickPlayer'),ts=document.getElementById('pickTeam');
+    const curP=ps.value,curT=ts.value;
+    ps.innerHTML='<option value="">Select athlete...</option>';
+    state.remaining_players.forEach(p=>{
+        const sel=(p.name===curP||p.name===selectedPlayer)?'selected':'';
+        ps.innerHTML+=`<option value="${p.name}" ${sel}>${p.name} (${p.pts}pts)</option>`;
+    });
+    ts.innerHTML='';
+    state.teams.forEach(t=>{
+        const th=getTheme(t);
+        const tag=t.is_me?' ⚡(YOU)':'';
+        const dis=t.budget<1?'disabled':'';
+        const sel=(String(t.id)===curT)?'selected':'';
+        ts.innerHTML+=`<option value="${t.id}" ${dis} ${sel}>${t.name}${tag} (${t.budget}cr)</option>`;
+    });
+}
+
+// ── RENDER PICK LOG ───────────────────────────────────────────────
+function renderPickLog(){
+    const c=document.getElementById('pickLogContainer');
+    c.innerHTML='';
+    if(!state.pick_log||state.pick_log.length===0){
+        c.innerHTML='<p style="font-size:0.78rem;color:var(--muted);padding:8px 0">No picks yet. Click an athlete to get a bid recommendation.</p>';
+        return;
+    }
+    [...state.pick_log].reverse().forEach((log,i)=>{
+        const num=state.pick_log.length-i;
+        const meTag=log.is_me?' ⚡':'';
+        const fakeTeam={id:log.team_id,name:log.team};
+        const th=getTheme(fakeTeam);
+        let vText='';
+        if(log.verdict==='steal')        vText='🟢 STEAL!';
+        else if(log.verdict==='good')    vText='✅ Good';
+        else if(log.verdict==='slight_over') vText='🟡 Over';
+        else                             vText='🔴 Overpaid';
+        c.innerHTML+=`
+        <div class="log-entry">
+            <div class="log-num">${num}</div>
+            <img src="${th.logo}" class="log-logo" style="box-shadow:0 0 6px ${th.glow}" alt="">
+            <div style="flex:1;min-width:0">
+                <strong style="font-size:0.85rem">${log.player}</strong>
+                <span style="color:${th.color};font-size:0.82rem"> → ${log.team}${meTag}</span>
+                <div style="font-size:0.7rem;color:var(--muted);margin-top:1px">${log.price}cr (fair: ${log.fair_value}cr) · ${log.pts}pts</div>
+            </div>
+            <span class="verdict-${log.verdict}" style="font-size:0.78rem;white-space:nowrap">${vText}</span>
+        </div>`;
+    });
+}
+
+// ── RENDER ALL RECS ───────────────────────────────────────────────
+function renderAllRecs(recs){
+    const c=document.getElementById('allRecsContainer');
+    c.innerHTML='<div class="panel-label">💰 Recommended Max Bids</div>';
+    recs.forEach(r=>{
+        const nc=r.net_value>=0?'occ-pos':'occ-neg';
+        const ns=r.net_value>=0?'+':'';
+        c.innerHTML+=`
+        <div class="rec-pool-item" data-name="${r.name}" data-action="load-rec">
+            <div><div class="pool-name">${r.name}</div><div class="pool-fv">Fair: ${r.fair_value}cr &nbsp;|&nbsp; <span class="${nc}">Net: ${ns}${r.net_value}</span></div></div>
+            <div style="text-align:right;flex-shrink:0">
+                <div style="font-weight:700;color:#f0b429;font-size:0.9rem">${r.max_bid}cr</div>
+                <div style="font-size:0.7rem;color:var(--muted)">${r.pts}pts</div>
+            </div>
+        </div>`;
+    });
+    document.querySelectorAll('[data-action="load-rec"]').forEach(el=>el.addEventListener('click',()=>{loadRecommendation(el.dataset.name);switchTab('pool');}));
+}
+
+// ── RENDER BUDGET PLAN ────────────────────────────────────────────
+function renderBudgetPlan(plan){
+    const c=document.getElementById('budgetPlanContainer');
+    c.innerHTML=`
+    <div class="plan-summary-box">
+        <div class="plan-big">${plan.projected_pts} pts</div>
+        <div style="font-size:0.75rem;color:var(--muted);margin-top:4px">Projected if you buy optimally</div>
+        <div style="margin-top:8px;font-size:0.8rem;color:#8899aa">${plan.player_count} athletes · ${plan.budget_used}cr used · ${plan.budget_remaining}cr left</div>
+    </div>
+    <div class="panel-label">🧮 Optimal Buy Order</div>`;
+    plan.plan.forEach(p=>{
+        c.innerHTML+=`
+        <div class="plan-item">
+            <span><strong>${p.name}</strong> <span style="color:var(--muted);font-size:0.7rem">(${p.pts}pts)</span></span>
+            <span style="text-align:right;flex-shrink:0">
+                <span style="color:#f0b429">${p.fv}cr</span>
+                <span style="color:var(--muted);font-size:0.68rem;margin-left:5px">eff:${p.eff}</span>
+            </span>
+        </div>`;
+    });
+}
+
+// ── TABS ──────────────────────────────────────────────────────────
+function switchTab(name){
+    const tabs=['pool','bids','plan'];
+    document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',tabs[i]===name));
+    document.querySelectorAll('.tab-content').forEach(el=>el.classList.remove('active'));
+    document.getElementById({pool:'tabPool',bids:'tabBids',plan:'tabPlan'}[name]).classList.add('active');
+}
+
+// ── UTIL: animated number ─────────────────────────────────────────
+function animateNum(el,from,to,suffix=''){
+    const dur=500,start=performance.now();
+    function step(now){
+        const p=Math.min((now-start)/dur,1);
+        const ease=1-Math.pow(1-p,3);
+        el.textContent=Math.round(from+(to-from)*ease)+suffix;
+        if(p<1)requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+}
+</script>
 </body>
 </html>
