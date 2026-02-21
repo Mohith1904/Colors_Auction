@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🏆 Auction Live</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; }
+        body { background: #0d1117; color: #c9d1d9; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+
+        .top-bar {
+            background: #161b22;
+            border-bottom: 2px solid #f0b429;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .top-bar h2 { color: #f0b429; margin: 0; font-size: 1.3rem; }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 300px 1fr 350px;
+            min-height: calc(100vh - 60px);
+            gap: 0;
+        }
+
+        /* LEFT PANEL */
+        .left-panel {
+            background: #161b22;
+            border-right: 1px solid #30363d;
+            overflow-y: auto;
+            max-height: calc(100vh - 60px);
+            padding: 15px;
+        }
+        .section-title {
+            color: #f0b429;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #30363d;
+        }
+        .team-card {
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 10px;
+            cursor: default;
+            transition: border-color 0.2s;
+        }
+        .team-card.is-me { border-color: #f0b429; }
+        .team-card .team-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .team-name { font-weight: 700; font-size: 0.95rem; }
+        .team-name .me-tag {
+            background: #f0b429;
+            color: #0d1117;
+            font-size: 0.65rem;
+            padding: 1px 6px;
+            border-radius: 3px;
+            margin-left: 5px;
+        }
+        .team-stats {
+            display: flex;
+            gap: 12px;
+            margin-top: 8px;
+            font-size: 0.8rem;
+        }
+        .stat { text-align: center; }
+        .stat-value { font-weight: 700; font-size: 1rem; }
+        .stat-value.budget { color: #3fb950; }
+        .stat-value.points { color: #58a6ff; }
+        .stat-value.projected { color: #d2a8ff; }
+        .team-players {
+            margin-top: 8px;
+            font-size: 0.75rem;
+            color: #8b949e;
+        }
+        .team-players span {
+            display: inline-block;
+            background: #21262d;
+            padding: 2px 8px;
+            border-radius: 4px;
+            margin: 2px;
+        }
+
+        /* CENTER PANEL */
+        .center-panel {
+            overflow-y: auto;
+            max-height: calc(100vh - 60px);
+            padding: 20px;
+        }
+        .recommend-box {
+            background: #161b22;
+            border: 2px solid #f0b429;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        .recommend-box.active { display: block; }
+        .rec-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .rec-player-name { font-size: 1.5rem; font-weight: 700; color: #f0b429; }
+        .rec-player-pts {
+            background: #58a6ff;
+            color: white;
+            padding: 4px 14px;
+            border-radius: 20px;
+            font-weight: 700;
+        }
+        .rec-big-number {
+            text-align: center;
+            padding: 15px;
+            background: #0d1117;
+            border-radius: 10px;
+            margin: 10px 0;
+        }
+        .rec-big-number .label { font-size: 0.85rem; color: #8b949e; }
+        .rec-big-number .value {
+            font-size: 2.8rem;
+            font-weight: 900;
+            color: #f0b429;
+        }
+        .rec-big-number .sub { font-size: 0.8rem; color: #8b949e; }
+        .rec-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin: 15px 0;
+        }
+        .rec-detail {
+            background: #0d1117;
+            padding: 8px 12px;
+            border-radius: 6px;
+            display: flex;
+            justify-content: space-between;
+        }
+        .rec-detail .label { color: #8b949e; font-size: 0.8rem; }
+        .rec-detail .val { font-weight: 700; font-size: 0.9rem; }
+        .val.green { color: #3fb950; }
+        .val.blue { color: #58a6ff; }
+        .val.yellow { color: #f0b429; }
+        .val.red { color: #f85149; }
+        .val.purple { color: #d2a8ff; }
+
+        .what-if-table {
+            width: 100%;
+            font-size: 0.8rem;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        .what-if-table th {
+            background: #0d1117;
+            padding: 8px;
+            text-align: center;
+            color: #8b949e;
+            border-bottom: 1px solid #30363d;
+        }
+        .what-if-table td {
+            padding: 6px 8px;
+            text-align: center;
+            border-bottom: 1px solid #21262d;
+        }
+        .what-if-table tr.rec-row { background: rgba(240, 180, 41, 0.1); }
+
+        /* PICK FORM */
+        .pick-form {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .pick-form h4 { color: #3fb950; margin-bottom: 15px; }
+
+        /* PICK LOG */
+        .pick-log {
+            margin-top: 20px;
+        }
+        .log-entry {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 12px;
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            margin-bottom: 6px;
+            font-size: 0.85rem;
+        }
+        .log-num {
+            background: #30363d;
+            width: 28px; height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.75rem;
+            flex-shrink: 0;
+        }
+        .verdict-steal { color: #3fb950; font-weight: 700; }
+        .verdict-good { color: #58a6ff; }
+        .verdict-slight_over { color: #f0b429; }
+        .verdict-overpaid { color: #f85149; font-weight: 700; }
+
+        /* RIGHT PANEL */
+        .right-panel {
+            background: #161b22;
+            border-left: 1px solid #30363d;
+            overflow-y: auto;
+            max-height: calc(100vh - 60px);
+            padding: 15px;
+        }
+        .player-pool-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            margin-bottom: 5px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .player-pool-item:hover {
+            border-color: #f0b429;
+            background: #161b22;
+        }
+        .player-pool-item.selected {
+            border-color: #f0b429;
+            background: rgba(240, 180, 41, 0.08);
+        }
+        .pool-name { font-weight: 600; font-size: 0.9rem; }
+        .pool-pts {
+            background: #21262d;
+            padding: 2px 10px;
+            border-radius: 10px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #58a6ff;
+        }
+        .pool-fv { font-size: 0.75rem; color: #8b949e; margin-top: 2px; }
+
+        .market-box {
+            background: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 15px;
+        }
+        .market-stat { display: flex; justify-content: space-between; padding: 3px 0; font-size: 0.85rem; }
+
+        .opp-cost-positive { color: #3fb950; }
+        .opp-cost-negative { color: #f85149; }
+
+        /* TABS */
+        .tab-btns {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 15px;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 8px;
+            border: 1px solid #30363d;
+            background: #0d1117;
+            color: #8b949e;
+            border-radius: 6px;
+            cursor: pointer;
+            text-align: center;
+            font-size: 0.8rem;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        .tab-btn.active {
+            background: #f0b429;
+            color: #0d1117;
+            border-color: #f0b429;
+        }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* Budget plan */
+        .plan-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 10px;
+            background: #0d1117;
+            border-radius: 4px;
+            margin-bottom: 4px;
+            font-size: 0.8rem;
+        }
+        .plan-summary {
+            background: #0d1117;
+            border: 2px solid #3fb950;
+            border-radius: 8px;
+            padding: 12px;
+            text-align: center;
+            margin-bottom: 12px;
+        }
+        .plan-summary .big { font-size: 1.8rem; font-weight: 900; color: #3fb950; }
+
+        /* Responsive */
+        @media (max-width: 1100px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+            .left-panel, .right-panel {
+                max-height: none;
+                border: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- TOP BAR -->
+    <div class="top-bar">
+        <h2>🏆 Auction Command Center</h2>
+        <div class="d-flex gap-2">
+            <button class="btn btn-sm btn-outline-warning" onclick="undoLast()">↩ Undo</button>
+            <a class="btn btn-sm btn-outline-secondary" href="/reset">🔄 New Auction</a>
+        </div>
+    </div>
+
+    <div class="main-grid">
+        <!-- LEFT: TEAM STANDINGS -->
+        <div class="left-panel">
+            <div class="section-title">📊 Team Standings</div>
+            <div id="teamsContainer"></div>
+        </div>
+
+        <!-- CENTER: RECOMMEND + PICK + LOG -->
+        <div class="center-panel">
+            <!-- Recommendation Box -->
+            <div class="recommend-box" id="recommendBox">
+                <div class="rec-header">
+                    <span class="rec-player-name" id="recPlayerName"></span>
+                    <span class="rec-player-pts" id="recPlayerPts"></span>
+                </div>
+                <div class="rec-big-number">
+                    <div class="label">RECOMMENDED MAX BID</div>
+                    <div class="value" id="recMaxBid"></div>
+                    <div class="sub" id="recFairValue"></div>
+                </div>
+                <div class="rec-details" id="recDetails"></div>
+
+                <!-- Opportunity Cost -->
+                <div id="recOpCost" style="margin:10px 0;padding:10px;border-radius:8px;font-size:0.9rem;"></div>
+
+                <!-- What-If -->
+                <div style="margin-top:15px">
+                    <div class="section-title">📈 What-If Analysis</div>
+                    <table class="what-if-table">
+                        <thead>
+                            <tr>
+                                <th>Bid Price</th>
+                                <th>Player Pts</th>
+                                <th>Budget Left</th>
+                                <th>Future Pts</th>
+                                <th>Projected Total</th>
+                                <th>Net Value</th>
+                            </tr>
+                        </thead>
+                        <tbody id="whatIfBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Pick Form -->
+            <div class="pick-form">
+                <h4>✅ Record a Pick</h4>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">Player</label>
+                        <select class="form-select" id="pickPlayer"></select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Won by</label>
+                        <select class="form-select" id="pickTeam"></select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Price</label>
+                        <div class="input-group">
+                            <input type="number" class="form-control" id="pickPrice" min="1" value="1">
+                            <span class="input-group-text">cr</span>
+                        </div>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button class="btn btn-success w-100" onclick="recordPick()">Confirm</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pick Log -->
+            <div class="pick-log">
+                <div class="section-title">📝 Pick History</div>
+                <div id="pickLogContainer"></div>
+            </div>
+        </div>
+
+        <!-- RIGHT: PLAYER POOL + MARKET -->
+        <div class="right-panel">
+            <div class="tab-btns">
+                <div class="tab-btn active" onclick="switchTab('pool')">🏃 Player Pool</div>
+                <div class="tab-btn" onclick="switchTab('bids')">💰 All Bids</div>
+                <div class="tab-btn" onclick="switchTab('plan')">🧮 Plan</div>
+            </div>
+
+            <!-- Tab: Player Pool -->
+            <div class="tab-content active" id="tabPool">
+                <div class="market-box" id="marketBox"></div>
+                <div id="playerPoolContainer"></div>
+            </div>
+
+            <!-- Tab: All Recommendations -->
+            <div class="tab-content" id="tabBids">
+                <div id="allRecsContainer"></div>
+            </div>
+
+            <!-- Tab: Budget Plan -->
+            <div class="tab-content" id="tabPlan">
+                <div id="budgetPlanContainer"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let state = null;
+        let selectedPlayer = null;
+
+        // ═══════════════════════════════════════
+        //  INIT
+        // ═══════════════════════════════════════
+        window.onload = () => {
+            refreshAll();
+        };
+
+        async function refreshAll() {
+            await loadState();
+            renderTeams();
+            renderPlayerPool();
+            renderPickForm();
+            renderPickLog();
+            loadAllRecs();
+            loadBudgetPlan();
+            if (selectedPlayer) {
+                loadRecommendation(selectedPlayer);
+            }
+        }
+
+        // ═══════════════════════════════════════
+        //  API CALLS
+        // ═══════════════════════════════════════
+        async function loadState() {
+            const r = await fetch('/api/state');
+            state = await r.json();
+        }
+
+        async function loadRecommendation(playerName) {
+            selectedPlayer = playerName;
+            try {
+                const r = await fetch(`/api/recommend/${encodeURIComponent(playerName)}`);
+                if (!r.ok) { hideRecommendBox(); return; }
+                const rec = await r.json();
+                renderRecommendation(rec);
+            } catch (e) {
+                hideRecommendBox();
+            }
+            // highlight in pool
+            document.querySelectorAll('.player-pool-item').forEach(el => {
+                el.classList.toggle('selected', el.dataset.name === playerName);
+            });
+        }
+
+        async function loadAllRecs() {
+            const r = await fetch('/api/recommend_all');
+            const recs = await r.json();
+            renderAllRecs(recs);
+        }
+
+        async function loadBudgetPlan() {
+            const r = await fetch('/api/budget_plan');
+            const plan = await r.json();
+            renderBudgetPlan(plan);
+        }
+
+        async function recordPick() {
+            const player = document.getElementById('pickPlayer').value;
+            const teamId = parseInt(document.getElementById('pickTeam').value);
+            const price = parseFloat(document.getElementById('pickPrice').value);
+
+            if (!player || isNaN(price) || price < 1) {
+                alert('Please fill all fields correctly.');
+                return;
+            }
+
+            const r = await fetch('/api/pick', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ player, team_id: teamId, price })
+            });
+
+            if (r.ok) {
+                selectedPlayer = null;
+                hideRecommendBox();
+                await refreshAll();
+            } else {
+                const err = await r.json();
+                alert('Error: ' + (err.error || 'Unknown'));
+            }
+        }
+
+        async function undoLast() {
+            const r = await fetch('/api/undo', { method: 'POST' });
+            if (r.ok) {
+                selectedPlayer = null;
+                hideRecommendBox();
+                await refreshAll();
+            } else {
+                alert('Nothing to undo');
+            }
+        }
+
+        // ═══════════════════════════════════════
+        //  RENDER FUNCTIONS
+        // ═══════════════════════════════════════
+
+        function renderTeams() {
+            const c = document.getElementById('teamsContainer');
+            c.innerHTML = '';
+            state.teams.forEach((t, idx) => {
+                const isMeClass = t.is_me ? 'is-me' : '';
+                const meTag = t.is_me ? '<span class="me-tag">YOU</span>' : '';
+                let playersHtml = '';
+                if (t.players && Object.keys(t.players).length > 0) {
+                    playersHtml = '<div class="team-players">';
+                    for (const [pn, info] of Object.entries(t.players)) {
+                        playersHtml += `<span>${pn} (${info.pts}pts / ${info.paid}cr)</span>`;
+                    }
+                    playersHtml += '</div>';
+                }
+                c.innerHTML += `
+                    <div class="team-card ${isMeClass}">
+                        <div class="team-header">
+                            <span class="team-name">#${idx+1} ${t.name}${meTag}</span>
+                        </div>
+                        <div class="team-stats">
+                            <div class="stat">
+                                <div class="stat-value budget">${t.budget}cr</div>
+                                <div class="text-muted" style="font-size:0.7rem">Budget</div>
+                            </div>
+                            <div class="stat">
+                                <div class="stat-value points">${t.points}</div>
+                                <div class="text-muted" style="font-size:0.7rem">Points</div>
+                            </div>
+                            <div class="stat">
+                                <div class="stat-value" style="color:#8b949e">${t.player_count}</div>
+                                <div class="text-muted" style="font-size:0.7rem">Players</div>
+                            </div>
+                            <div class="stat">
+                                <div class="stat-value projected">~${t.projected}</div>
+                                <div class="text-muted" style="font-size:0.7rem">Projected</div>
+                            </div>
+                        </div>
+                        ${playersHtml}
+                    </div>
+                `;
+            });
+        }
+
+        function renderPlayerPool() {
+            const mc = document.getElementById('marketBox');
+            mc.innerHTML = `
+                <div class="market-stat"><span>Remaining Players</span><strong>${state.remaining_count}</strong></div>
+                <div class="market-stat"><span>Total Pts in Pool</span><strong>${state.total_remaining_pts}</strong></div>
+                <div class="market-stat"><span>Total Budget in Play</span><strong>${state.total_remaining_budget}cr</strong></div>
+                <div class="market-stat"><span>Market Rate</span><strong style="color:#f0b429">${state.market_rate} cr/pt</strong></div>
+            `;
+
+            const pc = document.getElementById('playerPoolContainer');
+            pc.innerHTML = '';
+            state.remaining_players.forEach(p => {
+                const selClass = (selectedPlayer === p.name) ? 'selected' : '';
+                pc.innerHTML += `
+                    <div class="player-pool-item ${selClass}"
+                         data-name="${p.name}">
+                        <div>
+                            <div class="pool-name">${p.name}</div>
+                            <div class="pool-fv">Fair value: ${p.fair_value}cr</div>
+                        </div>
+                        <span class="pool-pts">${p.pts} pts</span>
+                    </div>
+                `;
+            });
+        }
+
+        function renderRecommendation(rec) {
+            const box = document.getElementById('recommendBox');
+            box.classList.add('active');
+
+            document.getElementById('recPlayerName').textContent = rec.player_name;
+            document.getElementById('recPlayerPts').textContent = rec.player_pts + ' pts';
+            document.getElementById('recMaxBid').textContent = rec.recommended + 'cr';
+            document.getElementById('recFairValue').textContent =
+                `Fair value: ${rec.fair_value}cr │ Try to win near: ${Math.max(1, Math.round(rec.fair_value))}cr`;
+
+            // Details grid
+            const d = document.getElementById('recDetails');
+            d.innerHTML = `
+                <div class="rec-detail"><span class="label">Your Budget</span><span class="val green">${rec.my_budget}cr</span></div>
+                <div class="rec-detail"><span class="label">Market Rate</span><span class="val blue">${rec.market_rate} cr/pt</span></div>
+                <div class="rec-detail"><span class="label">Fair Value</span><span class="val yellow">${rec.fair_value}cr</span></div>
+                <div class="rec-detail"><span class="label">Competition Max</span><span class="val red">${rec.ceiling}cr</span></div>
+                <div class="rec-detail"><span class="label">Scarcity</span><span class="val purple">${rec.scarcity}x (${rec.scarcity_label})</span></div>
+                <div class="rec-detail"><span class="label">Standing</span><span class="val blue">${rec.standing}x (${rec.standing_label})</span></div>
+            `;
+
+            // Opportunity Cost
+            const oc = document.getElementById('recOpCost');
+            if (rec.opp_cost >= 0) {
+                oc.style.background = 'rgba(63, 185, 80, 0.1)';
+                oc.style.border = '1px solid #3fb950';
+                oc.innerHTML = `
+                    ✅ <strong>Good Deal!</strong> Net value: +${rec.opp_cost} pts above market.
+                    <br><small>After bidding ${rec.recommended}cr, you'd have ${rec.remaining_after}cr left
+                    → could buy ~${rec.future_pts} more pts at market rate.</small>
+                `;
+            } else {
+                oc.style.background = 'rgba(248, 81, 73, 0.1)';
+                oc.style.border = '1px solid #f85149';
+                oc.innerHTML = `
+                    ⚠️ <strong>Overpaying</strong> by ${Math.abs(rec.opp_cost)} pts vs market rate.
+                    <br><small>Consider letting this one go and spending on better-value players.</small>
+                `;
+            }
+
+            // What-If
+            const wb = document.getElementById('whatIfBody');
+            wb.innerHTML = '';
+            rec.what_if.forEach(w => {
+                const cls = w.is_recommended ? 'rec-row' : '';
+                const nvClass = w.net_value >= 0 ? 'opp-cost-positive' : 'opp-cost-negative';
+                const tag = w.is_recommended ? ' ◄ REC' : '';
+                wb.innerHTML += `
+                    <tr class="${cls}">
+                        <td><strong>${w.price}cr</strong>${tag}</td>
+                        <td>${w.pts}</td>
+                        <td>${w.leftover}cr</td>
+                        <td>${w.future_pts}</td>
+                        <td><strong>${w.total}</strong></td>
+                        <td class="${nvClass}">${w.net_value >= 0 ? '+' : ''}${w.net_value}</td>
+                    </tr>
+                `;
+            });
+
+            // Auto-fill pick form
+            document.getElementById('pickPlayer').value = rec.player_name;
+            document.getElementById('pickPrice').value = rec.recommended;
+        }
+
+        function hideRecommendBox() {
+            document.getElementById('recommendBox').classList.remove('active');
+        }
+
+        function renderPickForm() {
+            const ps = document.getElementById('pickPlayer');
+            const ts = document.getElementById('pickTeam');
+            const currentPlayer = ps.value;
+            const currentTeam = ts.value;
+
+            ps.innerHTML = '<option value="">Select player...</option>';
+            state.remaining_players.forEach(p => {
+                const sel = (p.name === currentPlayer || p.name === selectedPlayer) ? 'selected' : '';
+                ps.innerHTML += `<option value="${p.name}" ${sel}>${p.name} (${p.pts}pts)</option>`;
+            });
+
+            ts.innerHTML = '';
+            state.teams.forEach(t => {
+                const tag = t.is_me ? ' ⭐(YOU)' : '';
+                const dis = t.budget < 1 ? 'disabled' : '';
+                const sel = (String(t.id) === currentTeam) ? 'selected' : '';
+                ts.innerHTML += `<option value="${t.id}" ${dis} ${sel}>${t.name}${tag} (${t.budget}cr)</option>`;
+            });
+        }
+
+        function renderPickLog() {
+            const c = document.getElementById('pickLogContainer');
+            c.innerHTML = '';
+            if (!state.pick_log || state.pick_log.length === 0) {
+                c.innerHTML = '<p class="text-muted small">No picks yet. Click a player → Get recommendation → Record pick.</p>';
+                return;
+            }
+            [...state.pick_log].reverse().forEach((log, i) => {
+                const num = state.pick_log.length - i;
+                const meTag = log.is_me ? ' ⭐' : '';
+                let verdictText = '';
+                if (log.verdict === 'steal')        verdictText = '🟢 STEAL!';
+                else if (log.verdict === 'good')    verdictText = '✅ Good';
+                else if (log.verdict === 'slight_over') verdictText = '🟡 Slight Over';
+                else                                verdictText = '🔴 Overpaid';
+
+                c.innerHTML += `
+                    <div class="log-entry">
+                        <div class="log-num">${num}</div>
+                        <div style="flex:1">
+                            <strong>${log.player}</strong> → ${log.team}${meTag}
+                            <br><small class="text-muted">${log.price}cr (fair: ${log.fair_value}cr) │ ${log.pts}pts</small>
+                        </div>
+                        <span class="verdict-${log.verdict}">${verdictText}</span>
+                    </div>
+                `;
+            });
+        }
+
+        function renderAllRecs(recs) {
+            const c = document.getElementById('allRecsContainer');
+            c.innerHTML = '<div class="section-title">💰 Recommended Max Bids</div>';
+            recs.forEach(r => {
+                const nvClass = r.net_value >= 0 ? 'opp-cost-positive' : 'opp-cost-negative';
+                const nvSign = r.net_value >= 0 ? '+' : '';
+                c.innerHTML += `
+                    <div class="player-pool-item" data-name="${r.name}" data-action="load-rec">
+                        <div>
+                            <div class="pool-name">${r.name}</div>
+                            <div class="pool-fv">Fair: ${r.fair_value}cr │
+                                <span class="${nvClass}">Net: ${nvSign}${r.net_value}</span>
+                            </div>
+                        </div>
+                        <div style="text-align:right">
+                            <div style="font-weight:700;color:#f0b429">${r.max_bid}cr</div>
+                            <div style="font-size:0.75rem;color:#8b949e">${r.pts}pts</div>
+                        </div>
+                    </div>
+                `;
+            });
+            // Add event listeners for rec items
+            document.querySelectorAll('[data-action="load-rec"]').forEach(el => {
+                el.addEventListener('click', () => {
+                    loadRecommendation(el.dataset.name);
+                    switchTab('pool');
+                });
+            });
+        }
+
+        function renderBudgetPlan(plan) {
+            const c = document.getElementById('budgetPlanContainer');
+            c.innerHTML = `
+                <div class="plan-summary">
+                    <div class="big">${plan.projected_pts} pts</div>
+                    <div class="text-muted">Projected if you buy optimally</div>
+                    <div style="margin-top:8px;font-size:0.85rem">
+                        ${plan.player_count} players │ ${plan.budget_used}cr used │ ${plan.budget_remaining}cr left
+                    </div>
+                </div>
+                <div class="section-title">🧮 Optimal Buy Order (by efficiency)</div>
+            `;
+            plan.plan.forEach(p => {
+                c.innerHTML += `
+                    <div class="plan-item">
+                        <span><strong>${p.name}</strong> (${p.pts}pts)</span>
+                        <span>
+                            <span style="color:#f0b429">${p.fv}cr</span>
+                            <span class="text-muted" style="font-size:0.7rem">eff: ${p.eff}</span>
+                        </span>
+                    </div>
+                `;
+            });
+        }
+
+        // ═══════════════════════════════════════
+        //  TABS
+        // ═══════════════════════════════════════
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-btn').forEach((btn, i) => {
+                const tabs = ['pool', 'bids', 'plan'];
+                btn.classList.toggle('active', tabs[i] === tabName);
+            });
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            const tabMap = { pool: 'tabPool', bids: 'tabBids', plan: 'tabPlan' };
+            document.getElementById(tabMap[tabName]).classList.add('active');
+        }
+    </script>
+</body>
+</html>
